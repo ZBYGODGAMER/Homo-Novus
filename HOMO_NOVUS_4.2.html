@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOMO NOVUS · Evolution System · Research Edition</title>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #17191c; color: #e5e7eb; font-family: Arial, sans-serif; }
+        .app { display: flex; min-height: 100vh; }
+        .sidebar { width: 245px; background: #1d2024; border-right: 1px solid #30343a; padding: 25px 15px; display: flex; flex-direction: column; }
+        .logo { color: #72cbbd; font-size: 20px; font-weight: bold; letter-spacing: 3px; padding: 0 12px; margin-bottom: 8px; }
+        .logo-subtitle { color: #6b7280; font-size: 10px; letter-spacing: 2px; padding: 0 12px; margin-bottom: 35px; }
+        .nav-title { color: #6b7280; font-size: 11px; letter-spacing: 2px; padding: 0 12px; margin-bottom: 12px; }
+        .nav-button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 12px; background: transparent; border: none; border-radius: 7px; color: #9ca3af; text-align: left; font-size: 14px; cursor: pointer; margin-bottom: 5px; }
+        .nav-button:hover { background: #292d32; color: #e5e7eb; }
+        .nav-button.active { background: #263936; color: #72cbbd; }
+        .nav-icon { width: 22px; text-align: center; font-size: 17px; }
+        .sidebar-bottom { margin-top: auto; padding: 15px 12px; border-top: 1px solid #30343a; color: #6b7280; font-size: 12px; }
+        .main { flex: 1; min-width: 0; }
+        header { height: 70px; padding: 0 35px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #30343a; }
+        .page-name { font-size: 14px; color: #9ca3af; }
+        .status { color: #72cbbd; font-size: 12px; }
+        main { max-width: 1100px; margin: auto; padding: 40px 35px; }
+        .welcome { margin-bottom: 35px; }
+        .section-title { color: #72cbbd; font-size: 12px; letter-spacing: 2px; margin-bottom: 15px; }
+        h1 { font-size: 32px; font-weight: 600; margin: 0 0 10px; }
+        .description { color: #9ca3af; font-size: 15px; line-height: 1.6; }
+        .dashboard { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+        .panel { background: #202328; border: 1px solid #30343a; border-radius: 12px; padding: 25px; }
+        .panel h2 { font-size: 18px; font-weight: 500; margin-top: 0; }
+        .panel p { color: #9ca3af; font-size: 14px; line-height: 1.6; }
+        .tag { display: inline-block; color: #72cbbd; background: #263936; padding: 5px 9px; border-radius: 5px; font-size: 11px; margin-bottom: 15px; }
+        .level { font-size: 30px; color: #72cbbd; font-weight: bold; }
+        .progress-container { background: #34383f; height: 6px; border-radius: 10px; margin-top: 15px; overflow: hidden; }
+        .progress { background: #72cbbd; width: 15%; height: 100%; }
+        button.action { background: #72cbbd; color: #17191c; border: none; padding: 12px 20px; border-radius: 7px; font-weight: bold; cursor: pointer; margin-top: 15px; }
+        button.action:hover { background: #91dfd2; }
+        .module-content { display: none; }
+        .module-content.active { display: block; }
+
+        /* EVOLUTION CORE: ADN VISUAL */
+        .dna-stage {
+            position: relative; min-height: 360px; height: clamp(360px, 46vh, 470px); display: grid; place-items: center; overflow: hidden;
+            margin: 22px 0; border: 1px solid #3a504d; border-radius: 15px;
+            background:
+                radial-gradient(ellipse at 50% 50%, rgba(114,203,189,.19), transparent 48%),
+                radial-gradient(ellipse at 50% 50%, rgba(95,130,145,.08), transparent 68%),
+                linear-gradient(rgba(114,203,189,.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(114,203,189,.045) 1px, transparent 1px),
+                linear-gradient(145deg, #1b2225, #15181b);
+            background-size: auto, auto, 28px 28px, 28px 28px, auto;
+            box-shadow: inset 0 0 70px rgba(0,0,0,.32), 0 12px 38px rgba(0,0,0,.16);
+            perspective: 1200px; cursor: grab; touch-action: none;
+        }
+        .dna-stage .dna-frame-line { position:absolute; z-index:2; pointer-events:none; opacity:.65; }
+        .dna-stage .dna-frame-line.top, .dna-stage .dna-frame-line.bottom { left:7%; right:7%; height:1px; background:linear-gradient(90deg,transparent,rgba(114,203,189,.22),transparent); }
+        .dna-stage .dna-frame-line.top { top:54px; }
+        .dna-stage .dna-frame-line.bottom { bottom:52px; }
+        .dna-stage .dna-corner { position:absolute; z-index:2; width:18px; height:18px; border-color:rgba(114,203,189,.55); border-style:solid; pointer-events:none; }
+        .dna-stage .dna-corner.tl { top:12px; left:12px; border-width:1px 0 0 1px; }
+        .dna-stage .dna-corner.tr { top:12px; right:12px; border-width:1px 1px 0 0; }
+        .dna-stage .dna-corner.bl { bottom:12px; left:12px; border-width:0 0 1px 1px; }
+        .dna-stage .dna-corner.br { bottom:12px; right:12px; border-width:0 1px 1px 0; }
+        .dna-stage .dna-canvas-mount { z-index: 1; }
+        .dna-stage::before, .dna-stage::after { z-index: 2; }
+        .dna-stage .dna-overlay-top, .dna-stage .dna-caption { z-index: 3; }
+        .dna-stage .dna-caption { font-size: 9px; letter-spacing: 2.4px; }
+        .dna-stage:active, .dna-stage.dragging { cursor: grabbing; }
+        .dna-stage::before, .dna-stage::after { content: ""; position: absolute; z-index:2; top:15%; bottom:15%; width:1px; background:linear-gradient(transparent,rgba(114,203,189,.16),transparent); pointer-events:none; }
+        .dna-stage::before { left:5%; } .dna-stage::after { right:5%; }
+        .dna-overlay-top span:first-child { color:#8caaa5; }
+        .dna-caption { text-shadow:0 0 12px rgba(0,0,0,.8); }
+        .dna-canvas-mount { position: absolute; inset: 0; }
+        .dna-canvas-mount canvas { display: block; width: 100%; height: 100%; }
+        .dna-overlay-top { position: absolute; top: 18px; left: 22px; right: 22px; display: flex; justify-content: space-between; align-items: center; color: #71817f; font-size: 9px; letter-spacing: 2px; pointer-events: none; z-index: 4; }
+        .dna-controls { display:flex; align-items:center; gap:10px; pointer-events:auto; }
+        .dna-fullscreen-btn { border:1px solid rgba(114,203,189,.38); background:rgba(20,27,29,.82); color:#9be4d8; border-radius:6px; padding:7px 10px; font:inherit; font-size:9px; letter-spacing:1px; cursor:pointer; backdrop-filter:blur(8px); transition:background .2s,border-color .2s; }
+        .dna-fullscreen-btn:hover { background:rgba(44,69,65,.9); border-color:#72cbbd; }
+        .dna-fullscreen-btn:focus-visible { outline:2px solid #72cbbd; outline-offset:2px; }
+        /* Controles de zoom */
+        .dna-zoom { position:absolute; right:22px; top:50%; transform:translateY(-50%); z-index:4; display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:auto; }
+        .dna-zoom .dna-fullscreen-btn { width:32px; height:32px; padding:0; display:grid; place-items:center; font-size:16px; line-height:1; letter-spacing:0; }
+        .dna-zoom .dna-zoom-level { color:#8caaa5; font-size:9px; letter-spacing:1px; min-width:42px; text-align:center; pointer-events:none; text-shadow:0 0 10px rgba(0,0,0,.9); }
+        /* Lecturas HUD (v0.9) */
+        .dna-readout { position:absolute; left:22px; top:50%; transform:translateY(-50%); z-index:4; pointer-events:none; color:#71817f; font-size:9px; letter-spacing:1.6px; line-height:2; text-shadow:0 0 10px rgba(0,0,0,.9); }
+        .dna-readout div { display:flex; justify-content:space-between; gap:14px; min-width:128px; border-bottom:1px solid rgba(114,203,189,.1); }
+        .dna-readout b { color:#9be4d8; font-weight:normal; }
+        /* Pantalla de carga (v0.9) */
+        .dna-loader { position:absolute; inset:0; z-index:6; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:radial-gradient(ellipse at 50% 50%, rgba(22,32,34,.94), rgba(18,21,23,.98)); color:#8caaa5; font-size:9px; letter-spacing:2.4px; text-align:center; padding:0 20px; transition:opacity .8s ease, visibility .8s; cursor:default; }
+        .dna-loader.done { opacity:0; visibility:hidden; pointer-events:none; }
+        .dna-loader-ring { width:34px; height:34px; border-radius:50%; border:1px solid rgba(114,203,189,.2); border-top-color:#72cbbd; animation:dnaSpin 1.1s linear infinite; }
+        .dna-loader-bar { width:180px; max-width:70%; height:2px; background:rgba(114,203,189,.15); border-radius:2px; overflow:hidden; }
+        .dna-loader-bar i { display:block; height:100%; width:0; background:#72cbbd; box-shadow:0 0 10px #72cbbd; transition:width .3s ease; }
+        @keyframes dnaSpin { to { transform:rotate(360deg); } }
+        .dna-stage:fullscreen { width:100vw; height:100vh; min-height:100vh; margin:0; border-radius:0; border:0; background-color:#121719; }
+        .dna-stage:fullscreen .dna-frame-line.top { top:72px; }
+        .dna-stage:fullscreen .dna-frame-line.bottom { bottom:70px; }
+        .dna-stage:fullscreen .dna-caption { bottom:28px; left:32px; }
+        .dna-stage:fullscreen .dna-overlay-top { top:28px; left:32px; right:32px; }
+        .dna-stage:fullscreen .dna-zoom { right:34px; }
+        .dna-stage:fullscreen .dna-zoom .dna-fullscreen-btn { width:38px; height:38px; font-size:18px; }
+        .dna-stage:fullscreen .dna-readout { left:34px; font-size:10px; }
+        .dna-stage:fullscreen .dna-evolution-hud { bottom:28px; width:min(420px,42%); }
+        .dna-live { color: #72cbbd; display: flex; align-items: center; gap: 7px; }
+        .dna-live i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #72cbbd; box-shadow: 0 0 8px #72cbbd; animation: livePulse 1.8s ease-in-out infinite; }
+        @keyframes livePulse { 50% { opacity: .35; } }
+        .dna-caption { position: absolute; bottom: 18px; left: 22px; color: #6b7280; font-size: 10px; letter-spacing: 2px; pointer-events: none; }
+        .dna-evolution-hud { position:absolute; z-index:4; bottom:16px; left:50%; transform:translateX(-50%); width:min(340px,42%); padding:9px 12px 10px; border:1px solid rgba(114,203,189,.22); border-radius:8px; background:rgba(15,20,22,.78); backdrop-filter:blur(8px); pointer-events:none; box-shadow:0 0 24px rgba(0,0,0,.2); }
+        .dna-evolution-head { display:flex; justify-content:space-between; align-items:center; gap:10px; color:#8caaa5; font-size:8px; letter-spacing:1.5px; }
+        .dna-evolution-head strong { color:#9be4d8; font-size:10px; letter-spacing:1px; font-weight:600; }
+        .dna-evolution-track { height:3px; margin-top:8px; border-radius:10px; background:rgba(114,203,189,.14); overflow:hidden; }
+        .dna-evolution-fill { height:100%; width:0%; border-radius:10px; background:linear-gradient(90deg,#72cbbd,#b5f5e8); box-shadow:0 0 9px rgba(114,203,189,.55); transition:width .6s ease,background .6s ease; }
+        .dna-evolution-foot { display:flex; justify-content:space-between; margin-top:5px; color:#71817f; font-size:8px; letter-spacing:.8px; }
+        .dna-evolution-foot span:last-child { color:#9be4d8; }
+        /* EVOLUTION EVENT: animación al subir de nivel */
+        .dna-stage { --dna-accent:#72cbbd; --dna-accent2:#b5f5e8; border-color:color-mix(in srgb,var(--dna-accent) 48%,#303a3d); transition:border-color .8s ease,box-shadow .8s ease,background .8s ease; }
+        .dna-stage.tier-0 { --dna-accent:#72cbbd; --dna-accent2:#b5f5e8; }
+        .dna-stage.tier-1 { --dna-accent:#67d9c5; --dna-accent2:#80baff; }
+        .dna-stage.tier-2 { --dna-accent:#6ea9ff; --dna-accent2:#c3aaff; }
+        .dna-stage.tier-3 { --dna-accent:#b59aff; --dna-accent2:#ffb3dc; }
+        .dna-stage.tier-4 { --dna-accent:#ffd27a; --dna-accent2:#fff0b5; }
+        .dna-stage.tier-0,.dna-stage.tier-1,.dna-stage.tier-2,.dna-stage.tier-3,.dna-stage.tier-4 { box-shadow:inset 0 0 55px color-mix(in srgb,var(--dna-accent) 8%,transparent),0 12px 38px rgba(0,0,0,.16); }
+        .dna-stage.evolution-burst { animation:dnaStagePulse 2.1s cubic-bezier(.16,1,.3,1); }
+        .dna-stage.evolution-burst::after { content:""; position:absolute; z-index:5; inset:0; pointer-events:none; background:radial-gradient(circle at 50% 48%,color-mix(in srgb,var(--dna-accent2) 48%,transparent),color-mix(in srgb,var(--dna-accent) 20%,transparent) 27%,transparent 68%); animation:dnaFlash 2s ease-out forwards; }
+        .dna-evolution-ripple { position:absolute; z-index:5; left:50%; top:50%; width:34px; height:34px; border:2px solid var(--dna-accent2); border-radius:50%; transform:translate(-50%,-50%) scale(.2); opacity:0; pointer-events:none; box-shadow:0 0 22px var(--dna-accent),inset 0 0 18px var(--dna-accent); }
+        .dna-stage.evolution-burst .dna-evolution-ripple { animation:dnaRift 1.65s cubic-bezier(.12,.75,.2,1) .08s 2; }
+        .dna-stage.evolution-burst .dna-corner { border-color:var(--dna-accent2); filter:drop-shadow(0 0 7px var(--dna-accent)); }
+        .dna-stage.evolution-burst .dna-live i { background:var(--dna-accent2); box-shadow:0 0 15px var(--dna-accent2); }
+        .dna-stage .dna-evolution-head strong,.dna-stage .dna-evolution-foot span:last-child { color:var(--dna-accent2); transition:color .8s ease; }
+        .dna-stage .dna-evolution-fill { background:linear-gradient(90deg,var(--dna-accent),var(--dna-accent2)) !important; box-shadow:0 0 13px var(--dna-accent); }
+        .dna-evolution-toast { position:absolute; z-index:7; left:50%; top:50%; transform:translate(-50%,-42%) scale(.82); width:min(330px,78%); padding:17px 20px; text-align:center; border:1px solid rgba(155,228,216,.65); border-radius:12px; background:rgba(13,21,22,.91); box-shadow:0 0 35px rgba(114,203,189,.24),inset 0 0 24px rgba(114,203,189,.06); color:#dffcf5; opacity:0; pointer-events:none; backdrop-filter:blur(12px); }
+        .dna-evolution-toast.show { animation:dnaToastIn 3.4s ease both; }
+        .dna-evolution-toast small { display:block; color:#72cbbd; font-size:8px; letter-spacing:2.4px; margin-bottom:8px; }
+        .dna-evolution-toast strong { display:block; font-size:20px; letter-spacing:1px; }
+        .dna-evolution-toast span { display:block; margin-top:7px; color:#a6bfba; font-size:10px; letter-spacing:1px; }
+        @keyframes dnaStagePulse { 0%{filter:brightness(1);box-shadow:inset 0 0 60px rgba(0,0,0,.3),0 12px 38px rgba(0,0,0,.16)} 28%{filter:brightness(1.45);box-shadow:inset 0 0 130px color-mix(in srgb,var(--dna-accent) 42%,transparent),0 0 75px color-mix(in srgb,var(--dna-accent) 65%,transparent)} 100%{filter:brightness(1);box-shadow:inset 0 0 55px color-mix(in srgb,var(--dna-accent) 8%,transparent),0 12px 38px rgba(0,0,0,.16)} }
+        @keyframes dnaRift { 0%{opacity:0;transform:translate(-50%,-50%) scale(.2)} 12%{opacity:.95} 100%{opacity:0;transform:translate(-50%,-50%) scale(18)} }
+        @keyframes dnaFlash { 0%{opacity:0} 18%{opacity:1} 100%{opacity:0} }
+        @keyframes dnaToastIn { 0%{opacity:0;transform:translate(-50%,-35%) scale(.82)} 12%,78%{opacity:1;transform:translate(-50%,-50%) scale(1)} 100%{opacity:0;transform:translate(-50%,-58%) scale(1.04)} }
+        @media (prefers-reduced-motion:reduce) { .dna-stage.evolution-burst,.dna-evolution-toast.show { animation:none; } .dna-evolution-toast.show { opacity:1;transform:translate(-50%,-50%); } }
+        .evolution-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+        .evolution-stat { background: #1b1e22; border: 1px solid #30343a; border-radius: 9px; padding: 15px; }
+        .evolution-stat .stat-label { color: #6b7280; font-size: 10px; letter-spacing: 1.5px; margin-bottom: 8px; }
+        .evolution-stat .stat-value { color: #72cbbd; font-size: 21px; font-weight: 600; }
+        @media (max-width: 750px) {
+            .sidebar { width: 75px; padding: 20px 8px; }
+            .logo { font-size: 12px; letter-spacing: 0; padding: 0; text-align: center; }
+            .logo-subtitle, .nav-title, .nav-label, .sidebar-bottom { display: none; }
+            .nav-button { justify-content: center; padding: 14px 5px; }
+            .nav-icon { font-size: 20px; }
+            .dashboard { grid-template-columns: 1fr; }
+            main { padding: 25px 18px; }
+            header { padding: 0 18px; }
+        }
+        @media (max-width: 600px) { .dna-readout { display: none; } }
+        @media (max-width: 500px) {
+            .evolution-stats { grid-template-columns: 1fr; }
+            .dna-stage { min-height: 300px; height: 340px; }
+            .dna-overlay-top { left: 14px; right: 14px; font-size: 8px; letter-spacing: 1.2px; }
+            .dna-stage .dna-caption { left: 14px; font-size: 8px; letter-spacing: 1.2px; }
+            .dna-evolution-hud { width:min(270px,58%); bottom:10px; padding:7px 9px; }
+            .dna-zoom { right: 12px; }
+        }
+        @media (prefers-reduced-motion: reduce) { .dna-loader-ring { animation-duration: 3s; } }
+
+        /* HOMO NOVUS XP SYSTEM (v1.0) */
+        [hidden] { display:none!important; }
+        .xp-system { margin-top:24px; }
+        .xp-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+        .xp-title { color:#72cbbd; font-size:12px; letter-spacing:2px; margin-bottom:8px; }
+        .xp-rank { color:#e5e7eb; font-size:22px; font-weight:600; }
+        .xp-muted { color:#9ca3af; font-size:13px; line-height:1.6; }
+        .xp-chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; max-width:100%; }
+        .xp-chip { display:inline-block; color:#8caaa5; background:#232a2b; border-radius:5px; padding:5px 9px; font-size:10px; letter-spacing:.6px; }
+        .xp-chip.good { color:#72cbbd; background:#263936; }
+        .xp-chip.bad { color:#e8a5a5; background:#2a1c1c; }
+        .xp-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:20px 0; }
+        .xp-metric { background:#191c20; border:1px solid #30343a; border-radius:9px; padding:13px; }
+        .xp-metric-label { color:#7e898f; font-size:9px; letter-spacing:1.4px; margin-bottom:8px; }
+        .xp-metric-value { color:#9be4d8; font-size:20px; font-weight:bold; }
+        .xp-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px; }
+        .xp-subpanel { background:#191c20; border:1px solid #30343a; border-radius:10px; padding:18px; min-width:0; }
+        .xp-subpanel h3 { font-size:14px; font-weight:600; margin:0 0 14px; }
+        .xp-system label { display:block; color:#9ca3af; font-size:12px; margin:10px 0 6px; }
+        .xp-form-row3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+        .xp-system input, .xp-system select, .xp-system textarea { width:100%; background:#22262b; border:1px solid #3a4047; color:#e5e7eb; border-radius:7px; padding:11px; font:inherit; font-size:13px; margin:0 0 10px; }
+        .xp-system textarea { resize:vertical; min-height:110px; line-height:1.55; }
+        .xp-system input:focus, .xp-system select:focus, .xp-system textarea:focus { outline:1px solid #72cbbd; border-color:#72cbbd; }
+        .xp-system fieldset { border:0; padding:0; margin:0; min-width:0; transition:opacity .2s; }
+        .xp-system fieldset:disabled { opacity:.4; }
+        .xp-system button.action { margin:4px 0 10px; }
+        .xp-system button.action:disabled { background:#34383f; color:#6b7280; cursor:not-allowed; }
+        .xp-btnrow { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+        .xp-btn-secondary { background:#2a3035!important; color:#b8c7c5!important; border:1px solid #3c4746!important; }
+        .xp-btn-secondary:hover { background:#35413f!important; }
+        .xp-alert { border:1px solid #3a504d; border-radius:8px; background:#1b2927; color:#a8e6dc; padding:12px; font-size:13px; line-height:1.55; margin:12px 0; }
+        .xp-alert.error { background:#2b2020; border-color:#634040; color:#e8b1b1; }
+        .xp-alert.warn { background:#2a251a; border-color:#6b5a2e; color:#e6cf8f; }
+        .xp-counter { color:#6b7280; font-size:12px; margin:-4px 0 8px; }
+        .xp-counter.ok { color:#72cbbd; }
+        .xp-errors ul { margin:0 0 10px; padding-left:18px; color:#e8a5a5; font-size:13px; line-height:1.7; }
+        .xp-list { display:grid; gap:8px; margin-top:12px; }
+        .xp-list-item { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; border-bottom:1px solid #30343a; padding:10px 0; color:#b8c0c7; font-size:12px; }
+        .xp-list-item:last-child { border-bottom:0; }
+        .xp-list-item strong { color:#9be4d8; font-weight:600; }
+        .xp-sub { display:block; color:#6b7280; font-size:11px; margin-top:3px; }
+        .xp-progress-meta { display:flex; justify-content:space-between; color:#9ca3af; font-size:11px; margin-top:8px; }
+        .xp-history { max-height:300px; overflow:auto; }
+        .xp-history details { border-bottom:1px solid #30343a; padding:9px 0; font-size:12px; color:#b8c0c7; }
+        .xp-history summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+        .xp-history summary::-webkit-details-marker { display:none; }
+        .xp-history .xp-body { margin-top:10px; color:#9ca3af; font-size:12px; line-height:1.65; white-space:pre-wrap; }
+        .xp-result { margin-top:14px; border-top:1px solid #30343a; padding-top:12px; color:#b8c0c7; font-size:13px; line-height:1.65; }
+        .xp-result h4 { margin:0 0 6px; color:#72cbbd; font-size:14px; }
+        .xp-result ul { margin:6px 0; padding-left:18px; }
+        .xp-rules { margin-top:18px; color:#9ca3af; font-size:13px; line-height:1.7; }
+        .xp-rules summary { cursor:pointer; color:#72cbbd; font-size:13px; }
+        .xp-rules ol { padding-left:20px; margin:10px 0 0; }
+        @media(max-width:760px){.xp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.xp-grid{grid-template-columns:1fr}.xp-form-row3{grid-template-columns:1fr}}
+    
+/* ===== HOMO NOVUS 4.0 · RESEARCH INTERFACE ===== */
+:root{--hn-bg:#101719;--hn-panel:#182225;--hn-panel2:#1d2a2d;--hn-line:rgba(130,220,204,.19);--hn-accent:#78d8c6;--hn-blue:#82b9ef;--hn-text:#e8f0ef;--hn-muted:#91a5a4}
+body{background:radial-gradient(ellipse at 78% 0%,rgba(49,111,105,.16),transparent 38%),var(--hn-bg);color:var(--hn-text)}
+.sidebar{background:rgba(15,23,25,.96);border-color:var(--hn-line);backdrop-filter:blur(18px)}
+.logo{color:var(--hn-accent);text-shadow:0 0 22px rgba(120,216,198,.24)}
+.nav-button{transition:all .22s ease;border:1px solid transparent}.nav-button:hover{transform:translateX(3px);border-color:var(--hn-line)}.nav-button.active{box-shadow:inset 3px 0 var(--hn-accent),0 5px 22px rgba(0,0,0,.12)}
+header{background:rgba(14,21,23,.72);backdrop-filter:blur(16px);border-color:var(--hn-line);position:sticky;top:0;z-index:20}
+main{max-width:1320px}.panel,.hn-card{background:linear-gradient(145deg,rgba(29,43,45,.96),rgba(21,30,33,.96));border:1px solid var(--hn-line);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.14);transition:border-color .2s,transform .2s}.panel:hover,.hn-card:hover{border-color:rgba(120,216,198,.35)}
+.welcome h1{letter-spacing:-1.1px;font-size:clamp(30px,4vw,43px)}.section-title,.tag{color:var(--hn-accent)}
+.hn-eyebrow{font-size:10px;letter-spacing:2px;color:var(--hn-accent);text-transform:uppercase}.hn-hero{padding:28px;border:1px solid var(--hn-line);border-radius:18px;background:radial-gradient(ellipse at 90% 10%,rgba(91,177,163,.17),transparent 42%),linear-gradient(130deg,#1a292b,#141c1f);position:relative;overflow:hidden;margin-bottom:22px}.hn-hero:after{content:'H·N';position:absolute;right:22px;bottom:-40px;font-size:170px;font-weight:800;letter-spacing:-18px;color:rgba(135,220,205,.035);pointer-events:none}.hn-hero p{max-width:680px;color:var(--hn-muted);line-height:1.7}.hn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.hn-card{padding:18px;min-width:0}.hn-card h3{font-size:15px;margin:7px 0;color:var(--hn-text)}.hn-card p{font-size:13px;color:var(--hn-muted);line-height:1.6}.hn-stat{font-size:27px;color:var(--hn-accent);font-weight:700;margin-top:10px}.hn-label{font-size:9px;letter-spacing:1.6px;color:var(--hn-muted);text-transform:uppercase}.hn-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.hn-btn,.hn-btn-secondary{border:1px solid rgba(120,216,198,.34);border-radius:8px;padding:10px 13px;background:rgba(66,129,119,.18);color:#baf4e9;cursor:pointer;font:inherit;font-size:12px;transition:.2s}.hn-btn:hover{background:rgba(66,129,119,.32);transform:translateY(-1px)}.hn-btn-secondary{border-color:var(--hn-line);background:#202b2e;color:#b4c7c5}.hn-input,.hn-select,.hn-textarea{width:100%;padding:11px 12px;border:1px solid var(--hn-line);border-radius:8px;background:#111a1c;color:var(--hn-text);font:inherit;font-size:13px;outline:none}.hn-input:focus,.hn-select:focus,.hn-textarea:focus{border-color:var(--hn-accent);box-shadow:0 0 0 3px rgba(120,216,198,.08)}.hn-textarea{min-height:105px;resize:vertical;line-height:1.6}.hn-field{display:grid;gap:6px;margin:10px 0}.hn-field label{font-size:11px;color:var(--hn-muted)}.hn-list{display:grid;gap:9px}.hn-item{padding:13px;border:1px solid var(--hn-line);border-radius:9px;background:rgba(10,17,19,.35)}.hn-item strong{font-size:13px}.hn-item small{display:block;color:var(--hn-muted);font-size:11px;margin-top:5px;line-height:1.5}.hn-pill{display:inline-block;border:1px solid var(--hn-line);border-radius:30px;padding:4px 8px;color:#a8dcd3;font-size:10px}.hn-progress{height:6px;background:#2a393b;border-radius:20px;overflow:hidden;margin:10px 0}.hn-progress i{display:block;height:100%;background:linear-gradient(90deg,#67cdb9,#8ebdf0);border-radius:20px}.hn-empty{padding:22px;text-align:center;color:var(--hn-muted);border:1px dashed var(--hn-line);border-radius:12px;font-size:13px}.hn-toast{position:fixed;bottom:20px;right:20px;z-index:99;padding:12px 16px;border:1px solid var(--hn-line);border-radius:9px;background:#1b2a2c;color:#c9f5ec;box-shadow:0 12px 35px #0008;font-size:12px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}.hn-toast.show{opacity:1;transform:translateY(0)}.hn-chat{height:310px;overflow:auto;padding:12px;background:#101719;border:1px solid var(--hn-line);border-radius:10px;display:flex;flex-direction:column;gap:10px}.hn-msg{max-width:88%;padding:10px 12px;border-radius:10px;background:#202d30;color:#dbe9e6;font-size:13px;line-height:1.6;white-space:pre-wrap}.hn-msg.user{align-self:flex-end;background:#24443f}.hn-msg.system{align-self:center;background:transparent;color:var(--hn-muted);font-size:11px}.hn-chart{display:flex;align-items:end;gap:8px;height:130px;padding:10px 4px 0;border-bottom:1px solid var(--hn-line)}.hn-bar{flex:1;min-width:8px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#8edfd0,#3e8279);position:relative}.hn-bar span{position:absolute;bottom:-21px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--hn-muted)}
+@media(max-width:900px){.hn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.sidebar{width:76px;padding:18px 8px}.logo{font-size:0;padding:0;text-align:center}.logo:after{content:'HN';font-size:17px}.logo-subtitle,.nav-title,.nav-label,.sidebar-bottom{display:none}.nav-button{justify-content:center;padding:13px 4px}.nav-icon{font-size:19px}main{padding:24px 16px}.hn-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.hn-grid{grid-template-columns:1fr}.hn-hero{padding:20px}.status{font-size:9px}}
+
+</style>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="logo">HOMO NOVUS</div>
+        <div class="logo-subtitle">RESEARCH INITIATIVE</div>
+        <div class="nav-title">MAIN SYSTEM</div>
+        <button class="nav-button active" onclick="showModule('dashboard', this)"><span class="nav-icon">⌂</span><span class="nav-label">Command Center</span></button>
+        <button class="nav-button" onclick="showModule('evolution', this)"><span class="nav-icon">🧬</span><span class="nav-label">Evolution Core</span></button>
+        <button class="nav-button" onclick="showModule('knowledge', this)"><span class="nav-icon">▤</span><span class="nav-label">Knowledge Core</span></button>
+        <button class="nav-button" onclick="showModule('forge', this)"><span class="nav-icon">⚙</span><span class="nav-label">Project Forge</span></button>
+        <div class="sidebar-bottom">HOMO NOVUS<br>SYSTEM ONLINE</div>
+    </aside>
+    <div class="main">
+        <header><div class="page-name" id="pageName">Command Center</div><div class="status">● SYSTEM ONLINE</div></header>
+        <main>
+            <section class="module-content active" id="dashboard">
+                <div class="welcome">
+                    <div class="section-title">COMMAND CENTER</div>
+                    <h1>Centro de investigación</h1>
+                    <p class="description">Explora. Aprende. Desarrolla tu potencial.</p>
+                </div>
+                <div class="dashboard" aria-label="Resumen del sistema"></div>
+            </section>
+            <section class="module-content" id="evolution">
+                <div class="welcome"><div class="section-title">PROGRESSION</div><h1>Evolution Core</h1><p class="description">Tu evolución a través del conocimiento.</p></div>
+                <div class="panel">
+                    <div class="tag">GENETIC KNOWLEDGE SYSTEM</div><h2>🧬 DNA PROGRESSION</h2>
+                    <p>Tu estructura de conocimiento. Cada aprendizaje será parte de tu evolución.</p>
+                    <div class="dna-stage" id="dnaStage" aria-label="ADN 3D animado e interactivo">
+                        <div id="dnaCanvasMount" class="dna-canvas-mount"></div>
+                        <div class="dna-frame-line top"></div><div class="dna-frame-line bottom"></div>
+                        <span class="dna-corner tl"></span><span class="dna-corner tr"></span><span class="dna-corner bl"></span><span class="dna-corner br"></span>
+                        <div class="dna-overlay-top"><span>GENETIC SEQUENCE // DOUBLE HELIX</span><div class="dna-controls"><span class="dna-live"><i></i> LIVE · 3D</span><button type="button" id="dnaFullscreenBtn" class="dna-fullscreen-btn">⛶ FULLSCREEN</button></div></div>
+                        <div class="dna-readout" aria-hidden="true">
+                            <div><span>BASE PAIRS</span><b id="dnaBpRead">150</b></div>
+                            <div><span>GC CONTENT</span><b id="dnaGcRead">--</b></div>
+                            <div><span>HELIX TURNS</span><b>3.25</b></div>
+                            <div><span>ROTATION</span><b id="dnaRotRead">000°</b></div>
+                        </div>
+                        <div class="dna-zoom">
+                            <button type="button" id="dnaZoomIn" class="dna-fullscreen-btn" title="Acercar (+)" aria-label="Acercar">+</button>
+                            <span class="dna-zoom-level" id="dnaZoomLevel">100%</span>
+                            <button type="button" id="dnaZoomOut" class="dna-fullscreen-btn" title="Alejar (−)" aria-label="Alejar">−</button>
+                            <button type="button" id="dnaZoomReset" class="dna-fullscreen-btn" title="Restablecer vista (0)" aria-label="Restablecer vista">⟲</button>
+                        </div>
+                        <div class="dna-caption" id="dnaCaption">EVOLUTION CORE · MOLECULAR STRUCTURE / DRAG TO INTERACT</div>
+                        <div class="dna-evolution-hud" aria-label="Progreso evolutivo del ADN">
+                            <div class="dna-evolution-head"><span>EVOLUTION SEQUENCE</span><strong id="dnaEvolutionLevel">LV. 01</strong></div>
+                            <div class="dna-evolution-track"><div class="dna-evolution-fill" id="dnaEvolutionFill"></div></div>
+                            <div class="dna-evolution-foot"><span id="dnaEvolutionXp">0 XP · BASE GENOME</span><span id="dnaEvolutionPct">0% TO NEXT</span></div>
+                        </div>
+                        <div class="dna-evolution-toast" id="dnaEvolutionToast" role="status" aria-live="polite"><small>GENETIC EVOLUTION CONFIRMED</small><strong id="dnaToastTitle">NEW LEVEL</strong><span id="dnaToastSubtitle">La secuencia se ha fortalecido.</span></div>
+                        <div class="dna-loader" id="dnaLoader"><div class="dna-loader-ring"></div><div id="dnaLoaderText">PREPARANDO SECUENCIA GENÉTICA</div><div class="dna-loader-bar"><i id="dnaLoaderBar"></i></div></div>
+                    </div>
+                    <div class="level" id="evoLevel">LEVEL 01</div><p id="evoXp">0 XP acumulados</p>
+                    <div class="progress-container"><div class="progress" id="evoBar" style="width:0%"></div></div>
+                    <div class="evolution-stats">
+                        <div class="evolution-stat"><div class="stat-label">CURRENT LEVEL</div><div class="stat-value" id="evoStatLevel">01</div></div>
+                        <div class="evolution-stat"><div class="stat-label">TOTAL EXPERIENCE</div><div class="stat-value" id="evoStatXp">0 XP</div></div>
+                        <div class="evolution-stat"><div class="stat-label">NEXT EVOLUTION</div><div class="stat-value" id="evoStatNext">LV. 02</div></div>
+                    </div>
+                    <div class="xp-system" id="xpPanel">
+                        <div class="xp-head"><div><div class="xp-title">EXPERIENCE PROTOCOL // XP ENGINE</div><div class="xp-rank" id="xpRank">Iniciado</div><div class="xp-muted">Registra sesiones de estudio, redacta lo aprendido y consolida tus conocimientos con repasos espaciados.</div></div><div class="xp-chips" id="xpIntegrity"></div></div>
+                        <div class="xp-alert" id="xpBanner" role="status">Sistema XP listo. Inicia una sesión cuando vayas a estudiar.</div>
+                        <div class="xp-metrics">
+                            <div class="xp-metric"><div class="xp-metric-label">XP DE HOY</div><div class="xp-metric-value" id="xpMDay">0 / 300</div></div>
+                            <div class="xp-metric"><div class="xp-metric-label">SESIONES HOY</div><div class="xp-metric-value" id="xpMSessions">0 / 4</div></div>
+                            <div class="xp-metric"><div class="xp-metric-label">RACHA</div><div class="xp-metric-value" id="xpMStreak">0 días</div></div>
+                            <div class="xp-metric"><div class="xp-metric-label">XP PENDIENTE</div><div class="xp-metric-value" id="xpMPending">0 XP</div></div>
+                        </div>
+                        <div class="xp-grid">
+                            <div class="xp-subpanel">
+                                <h3>◉ Sesión de investigación</h3>
+                                <div id="xpStartBox">
+                                    <div class="xp-muted">Elige qué vas a estudiar. El reloj solo avanza mientras HOMO NOVUS esté abierto.</div>
+                                    <label for="xpArea">Área</label>
+                                    <select id="xpArea"><option>Biología</option><option>Física</option><option>Química</option><option>Matemáticas</option><option>Computación</option><option>Neurociencia</option><option>Astronomía</option><option>Ingeniería</option><option>Otra</option></select>
+                                    <label for="xpTopic">Tema específico</label>
+                                    <input id="xpTopic" data-track="none" maxlength="80" placeholder="Ej.: Cómo la ADN polimerasa corrige errores al replicar" autocomplete="off">
+                                    <label for="xpSource">Fuente (libro, artículo o URL)</label>
+                                    <input id="xpSource" data-track="none" maxlength="160" placeholder="Ej.: Alberts, Biología molecular de la célula, cap. 5" autocomplete="off">
+                                    <button class="action" id="xpStartBtn" type="button">Iniciar sesión</button>
+                                </div>
+                                <div id="xpActiveBox" hidden>
+                                    <div class="xp-muted" id="xpSessionStatus"></div>
+                                    <div class="xp-progress-meta"><span>Tiempo verificado</span><strong id="xpTimer">00:00:00</strong></div>
+                                    <div class="progress-container"><div class="progress" id="xpSessionBar" style="width:0%"></div></div>
+                                    <p class="xp-muted" id="xpActiveHint"></p>
+                                    <div class="xp-btnrow"><button class="action" id="xpFinishBtn" type="button" disabled>Finalizar sesión</button><button class="action xp-btn-secondary" id="xpCancelBtn" type="button">Descartar sesión</button></div>
+                                </div>
+                                <p class="xp-muted">Mínimo 20 min · máximo 90 min · límite diario 4 sesiones y 300 XP. Mantén esta pestaña abierta (puede estar en segundo plano); si cierras el navegador o el equipo se suspende, ese tiempo no cuenta.</p>
+                            </div>
+                            <div class="xp-subpanel">
+                                <h3>▤ Informe de aprendizaje</h3>
+                                <div class="xp-muted" id="xpReportLock">Finaliza una sesión de al menos 20 minutos para habilitar el informe.</div>
+                                <form id="xpReportForm" novalidate>
+                                    <fieldset id="xpReportFields" disabled>
+                                        <label for="xpReport">¿Qué investigaste y qué comprendiste? <span id="xpMinWords">(mínimo 80 palabras)</span></label>
+                                        <textarea id="xpReport" data-track="report" data-minw="80" placeholder="Redáctalo con tus propias palabras. Pegar texto está bloqueado."></textarea>
+                                        <div class="xp-counter" id="xpWc"></div>
+                                        <label for="xpC1">3 conceptos clave (deben aparecer dentro de tu informe)</label>
+                                        <div class="xp-form-row3"><input id="xpC1" data-track="none" maxlength="60" placeholder="Concepto 1" autocomplete="off"><input id="xpC2" data-track="none" maxlength="60" placeholder="Concepto 2" autocomplete="off"><input id="xpC3" data-track="none" maxlength="60" placeholder="Concepto 3" autocomplete="off"></div>
+                                        <label for="xpQuestion">Una pregunta abierta que te quedó</label>
+                                        <input id="xpQuestion" data-track="none" maxlength="200" placeholder="Algo que aún no entiendes o quieres investigar después" autocomplete="off">
+                                        <div class="xp-errors" id="xpErrors"></div>
+                                        <button class="action" type="submit" id="xpSubmitBtn">Validar informe y obtener XP</button>
+                                    </fieldset>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="xp-grid">
+                            <div class="xp-subpanel">
+                                <h3>◌ Repasos de memoria</h3>
+                                <div class="xp-muted">El 40% restante de cada sesión se libera con un repaso hecho de memoria. Se desbloquea tras 20 horas y vence a los 7 días.</div>
+                                <div class="xp-list" id="xpReviews"></div>
+                                <div id="xpReviewBox" hidden>
+                                    <div class="xp-result"><h4 id="xpReviewTitle">Repaso</h4><div class="xp-muted" id="xpReviewInfo"></div></div>
+                                    <label for="xpRecall">Escribe de memoria lo que recuerdas (mínimo 40 palabras)</label>
+                                    <textarea id="xpRecall" data-track="recall" data-minw="40" placeholder="Tus notas están ocultas. Incluye los términos clave que recuerdes. Solo tienes un intento."></textarea>
+                                    <div class="xp-counter" id="xpRc"></div>
+                                    <div class="xp-errors" id="xpRErrors"></div>
+                                    <div class="xp-btnrow"><button class="action" id="xpRecallSend" type="button">Enviar repaso</button><button class="action xp-btn-secondary" id="xpRecallCancel" type="button">Cancelar</button></div>
+                                </div>
+                                <div id="xpResult" class="xp-result" hidden></div>
+                            </div>
+                            <div class="xp-subpanel">
+                                <h3>⌁ Historial de evolución</h3>
+                                <div class="xp-history" id="xpHistory"></div>
+                                <div class="xp-btnrow" style="margin-top:12px"><button class="action xp-btn-secondary" type="button" id="xpExportBtn">Exportar respaldo</button><button class="action xp-btn-secondary" type="button" id="xpImportBtn">Importar respaldo</button><button class="action xp-btn-secondary" type="button" id="xpRetimeBtn">Verificar hora</button><input type="file" id="xpImportFile" accept="application/json,.json" style="display:none"></div>
+                                <p class="xp-muted">Exporta un respaldo de vez en cuando: si borras los datos del navegador, el registro se pierde.</p>
+                            </div>
+                        </div>
+                        <details class="xp-rules">
+                            <summary>Ver las reglas del sistema</summary>
+                            <ol>
+                                <li>El tiempo cuenta solo mientras HOMO NOVUS está abierto (puede estar en segundo plano). No depende del reloj de Windows.</li>
+                                <li>XP por sesión: 2 XP por minuto, mínimo 30 y máximo 150. El 60% se recibe al registrar el informe y el 40% con el repaso.</li>
+                                <li>El informe se escribe a mano (pegar está bloqueado), con al menos 80 palabras, 3 conceptos clave que aparezcan en tu texto y una pregunta abierta.</li>
+                                <li>Se rechazan textos repetitivos, sin sentido o muy parecidos a tus entradas anteriores.</li>
+                                <li>El repaso se escribe de memoria, con tus notas ocultas. Cada concepto clave recordado libera su parte del 40%; lo demás se pierde.</li>
+                                <li>Límites por día natural local: 300 XP y 4 sesiones.</li>
+                                <li>La hora se verifica en línea. Sin verificación, el XP se reduce al 50%; con el reloj desfasado, el registro se bloquea.</li>
+                                <li>El registro está encadenado y firmado: si alguien lo edita a mano, se detecta y se restaura la última copia válida.</li>
+                            </ol>
+                        </details>
+                    </div>
+                </div>
+            </section>
+            <section class="module-content" id="knowledge">
+                <div class="welcome"><div class="section-title">RESEARCH</div><h1>Knowledge Core</h1><p class="description">Tu futura biblioteca de conocimiento científico.</p></div>
+                <div class="panel"><h2>RESEARCH DATABASE</h2><p>Base de datos en desarrollo.</p></div>
+            </section>
+            <section class="module-content" id="forge">
+                <div class="welcome"><div class="section-title">ENGINEERING</div><h1>Project Forge</h1><p class="description">Tu espacio para desarrollar inventos y proyectos.</p></div>
+                <div class="panel"><h2>PROJECT DATABASE</h2><p>Gestor de proyectos en desarrollo.</p></div>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+    /* ===== HOMO NOVUS v0.9 · ADN 3D pulido + precarga en segundo plano ===== */
+    let dnaScene, dnaCamera, dnaRenderer, dnaGroup;
+    let dnaInitStarted = false, dnaReady = false;
+    let dnaPointerX = 0, dnaPointerY = 0;
+    let dnaDragActive = false, dnaLastPointerX = 0, dnaLastPointerY = 0, dnaLastPointerT = 0;
+    let dnaTargetYaw = 0, dnaTargetPitch = 0, dnaYaw = 0, dnaPitch = 0, dnaVelYaw = 0, dnaVelPitch = 0;
+    const DNA_ZOOM_MIN = 3.4, DNA_ZOOM_MAX = 18;
+    let dnaZoomTarget = 8.4, dnaZoom = 8.4, dnaZoomIsDefault = true;
+    let dnaEvolutionLevel = 1, dnaEvolutionXp = 0, dnaEvolutionPct = 0, dnaVisualTier = 0;
+    let dnaEvolutionInitialized = false, dnaLastAnimatedTier = 0;
+    const DNA_TIER_NAMES = ["BASE GENOME","ADAPTIVE STRAND","ADVANCED SEQUENCE","NOVUS SYNTHESIS","ASCENDED GENOME"];
+    const DNA_TIER_DESCRIPTIONS = ["La estructura inicial: comienza a formarse tu hábito de aprender.","La secuencia se adapta: acumulas constancia y conectas nuevos conocimientos.","Estructura avanzada: profundizas, investigas y relacionas conceptos.","Síntesis NOVUS: integras disciplinas y desarrollas ideas propias.","Genoma ascendido: consolidas una trayectoria amplia de aprendizaje e investigación."];
+    function playDNAEvolution(level, tier, previousTier = dnaLastAnimatedTier) {
+        const stage = document.getElementById("dnaStage"), toast = document.getElementById("dnaEvolutionToast");
+        const title = document.getElementById("dnaToastTitle"), subtitle = document.getElementById("dnaToastSubtitle");
+        if (!stage || !toast) return;
+        stage.classList.remove("tier-0","tier-1","tier-2","tier-3","tier-4");
+        stage.classList.add("tier-" + Math.max(0,Math.min(4,tier)));
+        if (!stage.querySelector(".dna-evolution-ripple")) { const ripple=document.createElement("span"); ripple.className="dna-evolution-ripple"; stage.appendChild(ripple); }
+        const changedTier = tier !== previousTier;
+        if (title) title.textContent = changedTier ? DNA_TIER_NAMES[tier] : "LEVEL " + String(level).padStart(2,"0") + " REACHED";
+        if (subtitle) subtitle.textContent = changedTier ? DNA_TIER_DESCRIPTIONS[tier] : "Tu progreso fortalece la secuencia de conocimiento.";
+        stage.classList.remove("evolution-burst"); toast.classList.remove("show");
+        void stage.offsetWidth;
+        stage.classList.add("evolution-burst"); toast.classList.add("show");
+        window.setTimeout(() => { stage.classList.remove("evolution-burst"); toast.classList.remove("show"); }, 3600);
+        dnaLastAnimatedTier = tier;
+    }
+    function updateDNAEvolution(level, xp, pct, options = {}) {
+        const previousLevel = dnaEvolutionLevel, previousTier = dnaVisualTier;
+        dnaEvolutionLevel = Math.max(1, Number(level) || 1); dnaEvolutionXp = Math.max(0, Number(xp) || 0); dnaEvolutionPct = Math.max(0, Math.min(100, Number(pct) || 0));
+        dnaVisualTier = Math.min(4, Math.floor((dnaEvolutionLevel - 1) / 5));
+        const dnaStageEl = document.getElementById("dnaStage");
+        if (dnaStageEl) { dnaStageEl.classList.remove("tier-0","tier-1","tier-2","tier-3","tier-4"); dnaStageEl.classList.add("tier-" + dnaVisualTier); }
+        if (dnaEvolutionInitialized && (dnaEvolutionLevel !== previousLevel || dnaVisualTier !== previousTier) && !options.silent) playDNAEvolution(dnaEvolutionLevel, dnaVisualTier, previousTier);
+        dnaEvolutionInitialized = true;
+        const levelEl = document.getElementById("dnaEvolutionLevel"), xpEl = document.getElementById("dnaEvolutionXp"), pctEl = document.getElementById("dnaEvolutionPct"), fill = document.getElementById("dnaEvolutionFill");
+        if (levelEl) levelEl.textContent = "LV. " + String(dnaEvolutionLevel).padStart(2, "0");
+        if (xpEl) xpEl.textContent = dnaEvolutionXp.toLocaleString("es-MX") + " XP · " + DNA_TIER_NAMES[dnaVisualTier];
+        if (pctEl) pctEl.textContent = Math.round(dnaEvolutionPct) + "% TO NEXT";
+        if (fill) { fill.style.width = dnaEvolutionPct + "%"; fill.style.background = ["linear-gradient(90deg,#72cbbd,#b5f5e8)","linear-gradient(90deg,#72cbbd,#80baff)","linear-gradient(90deg,#6ea9ff,#b9a0ff)","linear-gradient(90deg,#b59aff,#ffb3dc)","linear-gradient(90deg,#ffd27a,#fff0b5)"][dnaVisualTier]; }
+    }
+    window.updateDNAEvolution = updateDNAEvolution;
+    window.triggerDNAEvolutionTest = function () { playDNAEvolution(dnaEvolutionLevel, dnaVisualTier); };
+
+    function dnaClampZoom(v) { return Math.min(DNA_ZOOM_MAX, Math.max(DNA_ZOOM_MIN, v)); }
+    function dnaDefaultZoom() {
+        const stage = document.getElementById("dnaStage");
+        const aspect = stage && stage.clientHeight ? stage.clientWidth / stage.clientHeight : 2;
+        const base = document.fullscreenElement === stage ? 7.0 : 8.4;
+        return dnaClampZoom(Math.max(base, 17 / aspect)); // se aleja solo en pantallas estrechas para que la molécula quepa
+    }
+    function dnaZoomBy(factor) { dnaZoomTarget = dnaClampZoom(dnaZoomTarget * factor); dnaZoomIsDefault = false; }
+    function dnaResetView() {
+        dnaTargetYaw = Math.round(dnaYaw / (Math.PI * 2)) * Math.PI * 2;
+        dnaTargetPitch = 0; dnaVelYaw = 0; dnaVelPitch = 0;
+        dnaZoomTarget = dnaDefaultZoom(); dnaZoomIsDefault = true;
+    }
+    function dnaSetLoader(p, msg) {
+        const bar = document.getElementById("dnaLoaderBar"), txt = document.getElementById("dnaLoaderText");
+        if (bar) bar.style.width = Math.round(p * 100) + "%";
+        if (msg && txt) txt.textContent = msg;
+    }
+
+    // Reflejos metálicos: "cielo de laboratorio" generado por código
+    function dnaMakeEnvMap(renderer) {
+        const c = document.createElement("canvas"); c.width = 512; c.height = 256;
+        const g = c.getContext("2d");
+        const grd = g.createLinearGradient(0, 0, 0, 256);
+        grd.addColorStop(0, "#d4ece8"); grd.addColorStop(0.42, "#4c6d6a"); grd.addColorStop(0.5, "#1b2426"); grd.addColorStop(1, "#0b0f10");
+        g.fillStyle = grd; g.fillRect(0, 0, 512, 256);
+        g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(50, 48, 100, 24); g.fillRect(310, 66, 130, 14);
+        g.fillStyle = "rgba(114,203,189,.85)"; g.fillRect(190, 28, 64, 52); g.fillRect(450, 90, 40, 30);
+        g.fillStyle = "rgba(160,185,196,.6)"; g.fillRect(120, 110, 80, 10);
+        const tex = new THREE.CanvasTexture(c);
+        tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
+        const pm = new THREE.PMREMGenerator(renderer);
+        const rt = pm.fromEquirectangular(tex);
+        tex.dispose(); pm.dispose();
+        return rt.texture;
+    }
+    function dnaMakeGlowSprite() {
+        const c = document.createElement("canvas"); c.width = c.height = 64;
+        const g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.35, "rgba(255,255,255,.45)"); r.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+    }
+
+    async function initDNA3D() {
+        if (dnaInitStarted) return;
+        if (typeof THREE === "undefined") { dnaSetLoader(0, "NO SE PUDO CARGAR THREE.JS · REVISA TU CONEXIÓN"); return; }
+        const mount = document.getElementById("dnaCanvasMount");
+        const stage = document.getElementById("dnaStage");
+        if (!mount || !stage) return;
+        dnaInitStarted = true;
+        // Pausa corta entre fases para que el navegador pinte la barra de carga y no se congele
+        const tick = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+        try {
+            /* ---- Fase 1: renderer, escena y luces ---- */
+            dnaSetLoader(0.06, "INICIALIZANDO NÚCLEO 3D");
+            const W = stage.clientWidth || 900, H = stage.clientHeight || 420;
+            dnaScene = new THREE.Scene();
+            dnaScene.fog = new THREE.Fog(0x161b1d, 6, 16);
+            dnaCamera = new THREE.PerspectiveCamera(36, W / H, 0.1, 100);
+            dnaZoom = dnaZoomTarget = dnaDefaultZoom();
+            dnaCamera.position.set(0, 0, dnaZoom);
+            dnaRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+            dnaRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            dnaRenderer.setSize(W, H, false);
+            dnaRenderer.setClearColor(0x000000, 0);
+            mount.appendChild(dnaRenderer.domElement);
+            const envMap = dnaMakeEnvMap(dnaRenderer);
+
+            dnaScene.add(new THREE.HemisphereLight(0xbfe9e2, 0x1a2326, 0.9));
+            const tealLight = new THREE.PointLight(0x72cbbd, 26, 22); dnaScene.add(tealLight);
+            const coolLight = new THREE.PointLight(0x7894a2, 18, 20); coolLight.position.set(3.5, -2.5, 2); dnaScene.add(coolLight);
+            const rimLight = new THREE.PointLight(0x9be4d8, 22, 18); rimLight.position.set(0, 3.2, -4.5); dnaScene.add(rimLight);
+
+            dnaGroup = new THREE.Group(); dnaScene.add(dnaGroup);
+            const axisGroup = new THREE.Group(); axisGroup.rotation.z = -Math.PI / 2; dnaGroup.add(axisGroup);
+            const spinGroup = new THREE.Group(); axisGroup.add(spinGroup);
+
+            const strandMat = (color, emissive) => new THREE.MeshPhysicalMaterial({ color, metalness: 0.72, roughness: 0.25, clearcoat: 0.55, clearcoatRoughness: 0.28, emissive, emissiveIntensity: 0.38, envMap, envMapIntensity: 1.1 });
+            const matA = strandMat(0x72cbbd, 0x174b45), matB = strandMat(0x9aabb4, 0x1c2c34);
+            const nodeMatA = new THREE.MeshStandardMaterial({ color: 0x9be4d8, emissive: 0x397d72, emissiveIntensity: 0.85, metalness: 0.45, roughness: 0.2, envMap, envMapIntensity: 0.9 });
+            const nodeMatB = new THREE.MeshStandardMaterial({ color: 0xb3c5ce, emissive: 0x3d5864, emissiveIntensity: 0.65, metalness: 0.55, roughness: 0.22, envMap, envMapIntensity: 0.9 });
+            const rungMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.32, emissive: 0x16302c, emissiveIntensity: 0.5, envMap, envMapIntensity: 0.8 });
+            const bondMat = new THREE.MeshStandardMaterial({ color: 0xdff8f3, emissive: 0x72cbbd, emissiveIntensity: 1.1, metalness: 0.1, roughness: 0.3 });
+            const sprite = dnaMakeGlowSprite();
+
+            const turns = 3.25, height = 8.7, radius = 1.28, P = 150, M = P - 1, TAU = Math.PI * 2;
+            const pt = (t, off) => { const a = t * TAU * turns + off; return new THREE.Vector3(Math.cos(a) * radius, (t - 0.5) * height, Math.sin(a) * radius); };
+            const tangent = (t, off) => { const a = t * TAU * turns + off, k = radius * TAU * turns; return new THREE.Vector3(-Math.sin(a) * k, height, Math.cos(a) * k).normalize(); };
+            await tick();
+
+            /* ---- Fase 2: cadenas (curva analítica = más rápida que CatmullRom) y aura ---- */
+            dnaSetLoader(0.25, "CONSTRUYENDO CADENAS");
+            class HelixCurve extends THREE.Curve {
+                constructor(off) { super(); this.off = off; }
+                getPoint(t, target = new THREE.Vector3()) { const a = t * TAU * turns + this.off; return target.set(Math.cos(a) * radius, (t - 0.5) * height, Math.sin(a) * radius); }
+            }
+            const curveA = new HelixCurve(0), curveB = new HelixCurve(Math.PI);
+            spinGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curveA, 720, 0.05, 14, false), matA));
+            spinGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curveB, 720, 0.05, 14, false), matB));
+            const auraMat = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false });
+            spinGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curveA, 360, 0.1, 8, false), auraMat(0x72cbbd)));
+            spinGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curveB, 360, 0.1, 8, false), auraMat(0xb3c5ce)));
+            await tick();
+
+            /* ---- Fase 3: pares de bases, nodos, fosfatos y anillos moleculares ---- */
+            dnaSetLoader(0.5, "ENSAMBLANDO PARES DE BASES");
+            const dummy = new THREE.Object3D(), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), tmp = new THREE.Color();
+            const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); spinGroup.add(m); return m; };
+            const setSeg = (mesh, i, p, q) => {
+                const d = new THREE.Vector3().subVectors(q, p), len = d.length();
+                dummy.position.copy(p).addScaledVector(d, 0.5); dummy.quaternion.setFromUnitVectors(UP, d.normalize()); dummy.scale.set(1, len, 1); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
+            };
+            const setPt = (mesh, i, p, q) => { dummy.position.copy(p); if (q) dummy.quaternion.copy(q); else dummy.quaternion.identity(); dummy.scale.setScalar(1); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); };
+
+            const halfGeo = new THREE.CylinderGeometry(0.021, 0.021, 1, 10);
+            const halfA = inst(halfGeo, rungMat, P), halfB = inst(halfGeo, rungMat, P);
+            const nodeA = inst(new THREE.SphereGeometry(0.075, 20, 16), nodeMatA, P), nodeB = inst(new THREE.SphereGeometry(0.075, 20, 16), nodeMatB, P);
+            const bonds = inst(new THREE.SphereGeometry(0.03, 10, 10), bondMat, P * 3);
+            const phosCount = Math.ceil(M / 3), smallCount = M - phosCount;
+            const phosGeo = new THREE.SphereGeometry(0.118, 20, 16), ringGeo = new THREE.TorusGeometry(0.2, 0.011, 8, 44), smallGeo = new THREE.SphereGeometry(0.036, 12, 10);
+            const phosA = inst(phosGeo, nodeMatA, phosCount), phosB = inst(phosGeo, nodeMatB, phosCount);
+            const ringA = inst(ringGeo, matA, phosCount), ringB = inst(ringGeo, matB, phosCount);
+            const smallA = inst(smallGeo, nodeMatA, smallCount), smallB = inst(smallGeo, nodeMatB, smallCount);
+            // Anillos de nucleobases: hexágono (pirimidina) y hexágono + pentágono (purina)
+            const hexGeo = new THREE.TorusGeometry(0.1, 0.0105, 6, 6), pentGeo = new THREE.TorusGeometry(0.074, 0.0095, 6, 5);
+            const nH = Math.ceil(P / 2);
+            const hexA = inst(hexGeo, matA, nH), hexB = inst(hexGeo, matB, nH), pentA = inst(pentGeo, matA, nH), pentB = inst(pentGeo, matB, nH);
+            const qX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+            const qHex = qX.clone().multiply(new THREE.Quaternion().setFromAxisAngle(FWD, Math.PI / 6));
+            const baseQuat = (d, isHex) => new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-d.z, d.x)).multiply(isHex ? qHex : qX);
+
+            const tintsA = [0x72cbbd, 0x8be0d2, 0x5fb5a8, 0x9be4d8], tintsB = [0x9aabb4, 0xb3c5ce, 0x8496a0, 0xc4d2d8];
+            let bondN = 0, hi = 0, penA = 0, penB = 0, gcCount = 0;
+            for (let i = 0; i < P; i++) {
+                const t = i / (P - 1), a = pt(t, 0), b = pt(t, Math.PI), mid = a.clone().add(b).multiplyScalar(0.5);
+                const gc = ((i * 7) % 5) < 2; if (gc) gcCount++;
+                setSeg(halfA, i, a, a.clone().lerp(mid, 0.8)); setSeg(halfB, i, b, b.clone().lerp(mid, 0.8));
+                halfA.setColorAt(i, tmp.set(tintsA[(i * 3) % 4])); halfB.setColorAt(i, tmp.set(tintsB[(i * 5) % 4]));
+                setPt(nodeA, i, a); setPt(nodeB, i, b);
+                const dir = new THREE.Vector3().subVectors(b, a).normalize(), n = gc ? 3 : 2;
+                for (let k = 0; k < n; k++) setPt(bonds, bondN++, mid.clone().addScaledVector(dir, (k - (n - 1) / 2) * 0.17));
+                if (i % 2 === 0) {
+                    const dA = dir.clone(), dB = dir.clone().negate();
+                    setPt(hexA, hi, a.clone().addScaledVector(dA, 0.4), baseQuat(dA, true));
+                    setPt(hexB, hi, b.clone().addScaledVector(dB, 0.4), baseQuat(dB, true)); hi++;
+                    if (i % 4 === 0) setPt(pentA, penA++, a.clone().addScaledVector(dA, 0.547), baseQuat(dA, false));
+                    else setPt(pentB, penB++, b.clone().addScaledVector(dB, 0.547), baseQuat(dB, false));
+                }
+            }
+            bonds.count = bondN; hexA.count = hexB.count = hi; pentA.count = penA; pentB.count = penB;
+
+            const haloPos = [], haloCol = [];
+            let pi = 0, si = 0;
+            for (let j = 0; j < M; j++) {
+                const t = (j + 0.5) / (P - 1), pa = pt(t, 0), pb = pt(t, Math.PI);
+                if (j % 3 === 0) {
+                    setPt(phosA, pi, pa); setPt(phosB, pi, pb);
+                    setPt(ringA, pi, pa, new THREE.Quaternion().setFromUnitVectors(FWD, tangent(t, 0)));
+                    setPt(ringB, pi, pb, new THREE.Quaternion().setFromUnitVectors(FWD, tangent(t, Math.PI)));
+                    haloPos.push(pa.x, pa.y, pa.z, pb.x, pb.y, pb.z); haloCol.push(0.45, 0.95, 0.85, 0.7, 0.82, 0.9);
+                    pi++;
+                } else { setPt(smallA, si, pa); setPt(smallB, si, pb); si++; }
+            }
+            [halfA, halfB].forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+
+            // Destellos suaves alrededor de los fosfatos (efecto "bloom" barato)
+            const haloGeo = new THREE.BufferGeometry();
+            haloGeo.setAttribute("position", new THREE.Float32BufferAttribute(haloPos, 3));
+            haloGeo.setAttribute("color", new THREE.Float32BufferAttribute(haloCol, 3));
+            spinGroup.add(new THREE.Points(haloGeo, new THREE.PointsMaterial({ size: 0.46, map: sprite, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true })));
+
+            // Pulsos de energía que recorren las cadenas (con estela)
+            const PER = 5, TRAIL = 7, pN = 2 * PER * TRAIL;
+            const pPos = new Float32Array(pN * 3), pCol = new Float32Array(pN * 3);
+            for (let s = 0, n = 0; s < 2; s++) for (let k = 0; k < PER; k++) for (let j = 0; j < TRAIL; j++, n++) {
+                const br = Math.pow(1 - j / TRAIL, 1.6), c = s ? [0.78, 0.9, 0.95] : [0.45, 0.95, 0.85];
+                pCol[n * 3] = c[0] * br; pCol[n * 3 + 1] = c[1] * br; pCol[n * 3 + 2] = c[2] * br;
+            }
+            const pulseGeo = new THREE.BufferGeometry();
+            const pulseAttr = new THREE.BufferAttribute(pPos, 3);
+            pulseGeo.setAttribute("position", pulseAttr); pulseGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
+            const pulses = new THREE.Points(pulseGeo, new THREE.PointsMaterial({ size: 0.3, map: sprite, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+            pulses.frustumCulled = false; spinGroup.add(pulses);
+            const updatePulses = (time) => {
+                let n = 0;
+                for (let s = 0; s < 2; s++) {
+                    const dir = s ? -1 : 1;
+                    for (let k = 0; k < PER; k++) {
+                        const base = time * 0.055 * dir + k / PER + s * 0.13;
+                        for (let j = 0; j < TRAIL; j++, n++) {
+                            let t = base - dir * j * 0.0075; t = ((t % 1) + 1) % 1;
+                            const a = t * TAU * turns + (s ? Math.PI : 0), r = radius + 0.09;
+                            pPos[n * 3] = Math.cos(a) * r; pPos[n * 3 + 1] = (t - 0.5) * height; pPos[n * 3 + 2] = Math.sin(a) * r;
+                        }
+                    }
+                }
+                pulseAttr.needsUpdate = true;
+            };
+            const gcEl = document.getElementById("dnaGcRead"), bpEl = document.getElementById("dnaBpRead");
+            if (gcEl) gcEl.textContent = Math.round(gcCount / P * 100) + "%";
+            if (bpEl) bpEl.textContent = P;
+            await tick();
+
+            /* ---- Fase 4: anillo HUD, moléculas flotantes y partículas ---- */
+            dnaSetLoader(0.75, "AÑADIENDO DETALLES MOLECULARES");
+            const scanMat = new THREE.MeshBasicMaterial({ color: 0x8be0d2, transparent: true, opacity: 0.3, depthWrite: false });
+            const scanRing = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.008, 8, 120), scanMat);
+            scanRing.rotation.x = Math.PI / 2; axisGroup.add(scanRing);
+
+            const floaters = [];
+            const flA = new THREE.SphereGeometry(0.07, 14, 12), flB = new THREE.SphereGeometry(0.045, 12, 10), flBond = new THREE.CylinderGeometry(0.008, 0.008, 1, 6);
+            const flBondMat = new THREE.MeshStandardMaterial({ color: 0x9aabb4, metalness: 0.5, roughness: 0.4 });
+            for (let f = 0; f < 8; f++) {
+                const g = new THREE.Group(); g.add(new THREE.Mesh(flA, nodeMatA));
+                const n = 3 + Math.floor(Math.random() * 2);
+                for (let k = 0; k < n; k++) {
+                    const d = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), len = 0.3 + Math.random() * 0.12;
+                    const sat = new THREE.Mesh(flB, nodeMatB); sat.position.copy(d).multiplyScalar(len); g.add(sat);
+                    const bond = new THREE.Mesh(flBond, flBondMat); bond.position.copy(d).multiplyScalar(len / 2); bond.quaternion.setFromUnitVectors(UP, d); bond.scale.y = len; g.add(bond);
+                }
+                const sx = Math.random() < 0.5 ? -1 : 1;
+                g.position.set(sx * (4.8 + Math.random() * 1.8), (Math.random() - 0.5) * 4.4, (Math.random() - 0.5) * 6);
+                g.userData.y0 = g.position.y; g.scale.setScalar(0.8 + Math.random() * 0.7);
+                dnaScene.add(g); floaters.push(g);
+            }
+            const makeCloud = (count, sx, sy, sz, size, opacity, color) => {
+                const pos = new Float32Array(count * 3);
+                for (let i = 0; i < count; i++) { pos[i * 3] = (Math.random() - 0.5) * sx; pos[i * 3 + 1] = (Math.random() - 0.5) * sy; pos[i * 3 + 2] = (Math.random() - 0.5) * sz; }
+                const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+                const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color, size, map: sprite, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+                dnaScene.add(pts); return pts;
+            };
+            const dust = makeCloud(1300, 13, 5.4, 6, 0.075, 0.7, 0x8be0d2);
+            const glow = makeCloud(70, 13, 5.5, 6.5, 0.36, 0.13, 0x72cbbd);
+            await tick();
+
+            /* ---- Fase 5: compilar shaders y subir geometrías a la GPU (aquí estaba el "tirón") ---- */
+            dnaSetLoader(0.9, "OPTIMIZANDO RENDER");
+            try { if (dnaRenderer.compileAsync) await dnaRenderer.compileAsync(dnaScene, dnaCamera); else dnaRenderer.compile(dnaScene, dnaCamera); } catch (e) { /* no es crítico */ }
+            dnaRenderer.render(dnaScene, dnaCamera);
+            await tick();
+
+            /* ---- Bucle de animación ---- */
+            const zoomLevelEl = document.getElementById("dnaZoomLevel"), rotEl = document.getElementById("dnaRotRead");
+            const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const clock = new THREE.Clock();
+            let time = 0, spin = 0, shownPct = -1, shownRot = -1, wasHidden = true, introT = 0;
+            const axisVec = new THREE.Vector3();
+            let appliedTier = -1;
+            const tierPalettes = [
+                { a:0x72cbbd, b:0x9aabb4, ea:0x174b45, eb:0x1c2c34 },
+                { a:0x67d9c5, b:0x80baff, ea:0x164e48, eb:0x203c66 },
+                { a:0x6ea9ff, b:0xb9a0ff, ea:0x173d70, eb:0x39245f },
+                { a:0xb59aff, b:0xffb3dc, ea:0x3b245e, eb:0x5a2447 },
+                { a:0xffd27a, b:0xfff0b5, ea:0x654414, eb:0x65551d }
+            ];
+            const evolveColors = () => {
+                const tier = dnaVisualTier; if (tier !== appliedTier) appliedTier = tier;
+                const pal = tierPalettes[appliedTier];
+                const glow = [0.38,0.52,0.68,0.82,1.05][appliedTier];
+                matA.emissiveIntensity += (glow - matA.emissiveIntensity) * 0.08; matB.emissiveIntensity += (glow - matB.emissiveIntensity) * 0.08;
+                nodeMatA.emissiveIntensity += (glow * 1.8 - nodeMatA.emissiveIntensity) * 0.08; nodeMatB.emissiveIntensity += (glow * 1.45 - nodeMatB.emissiveIntensity) * 0.08;
+                matA.color.lerp(new THREE.Color(pal.a), 0.085); matB.color.lerp(new THREE.Color(pal.b), 0.085);
+                matA.emissive.lerp(new THREE.Color(pal.ea), 0.085); matB.emissive.lerp(new THREE.Color(pal.eb), 0.085);
+                nodeMatA.color.lerp(new THREE.Color(pal.a), 0.085); nodeMatB.color.lerp(new THREE.Color(pal.b), 0.085);
+                nodeMatA.emissive.lerp(new THREE.Color(pal.ea), 0.085); nodeMatB.emissive.lerp(new THREE.Color(pal.eb), 0.085);
+                rungMat.color.lerp(new THREE.Color(pal.b), 0.085); bondMat.emissive.lerp(new THREE.Color(pal.a), 0.085);
+            };
+
+            function animateDNA() {
+                requestAnimationFrame(animateDNA);
+                const dt = Math.min(clock.getDelta(), 0.05); time += dt;
+                if (stage.clientWidth === 0) { wasHidden = true; return; } // módulo oculto: no gastamos GPU
+                if (wasHidden) resizeDNA();
+                if (dnaDragActive) { const f = Math.exp(-dt * 12); dnaVelYaw *= f; dnaVelPitch *= f; }
+                else {
+                    dnaTargetYaw += dnaVelYaw * dt; dnaTargetPitch = Math.max(-1.35, Math.min(1.35, dnaTargetPitch + dnaVelPitch * dt));
+                    const f = Math.exp(-dt * 3); dnaVelYaw *= f; dnaVelPitch *= f;
+                }
+                const k = 1 - Math.exp(-dt * 12);
+                dnaYaw += (dnaTargetYaw - dnaYaw) * k; dnaPitch += (dnaTargetPitch - dnaPitch) * k;
+                spin += dt * (calm ? 0.05 : 0.25);
+                dnaGroup.rotation.y = dnaYaw + dnaPointerX * 0.08;
+                dnaGroup.rotation.x = dnaPitch + Math.sin(time * 0.22) * 0.025 + dnaPointerY * 0.04;
+                spinGroup.rotation.y = spin;
+                evolveColors();
+                scanRing.position.y = Math.sin(time * 0.35) * (height / 2 - 0.2);
+                scanMat.opacity = 0.34 * (1 - Math.pow(Math.abs(scanRing.position.y) / (height / 2), 4));
+                updatePulses(time);
+                tealLight.position.set(Math.cos(time * 0.4) * 4, 2.8 + Math.sin(time * 0.3) * 1.2, 4); // la luz "barre" los reflejos
+                dust.rotation.y = time * 0.025 + dnaYaw * 0.25; dust.position.y = Math.sin(time * 0.3) * 0.08;
+                glow.rotation.y = -time * 0.015 + dnaYaw * 0.15; glow.position.y = Math.cos(time * 0.22) * 0.1;
+                for (let i = 0; i < floaters.length; i++) {
+                    const f = floaters[i];
+                    f.rotation.y = time * 0.2 * (i % 2 ? 1 : -1) + i; f.rotation.x = time * 0.13 + i;
+                    f.position.y = f.userData.y0 + Math.sin(time * 0.5 + i) * 0.12;
+                }
+
+                // Zoom con límite dinámico: la cámara nunca entra en la molécula, aunque se vea de punta
+                axisVec.set(1, 0, 0).applyQuaternion(dnaGroup.quaternion);
+                const zc = Math.abs(axisVec.z), extent = zc * 4.5 + Math.sqrt(1 - zc * zc) * 1.45;
+                const minDist = Math.max(DNA_ZOOM_MIN, extent + 0.9);
+                if (dnaZoomIsDefault) dnaZoomTarget = dnaDefaultZoom();
+                const wanted = Math.min(DNA_ZOOM_MAX, Math.max(dnaZoomTarget, minDist));
+                if (wasHidden) { dnaZoom = wanted * 1.22; introT = 1.6; wasHidden = false; } // pequeña entrada cinematográfica
+                dnaZoom += (wanted - dnaZoom) * (1 - Math.exp(-dt * (introT > 0 ? 3 : 7))); introT -= dt;
+                dnaCamera.position.z = dnaZoom;
+                dnaScene.fog.near = dnaZoom - 1.6; dnaScene.fog.far = dnaZoom + 7;
+                const pct = Math.round(dnaDefaultZoom() / dnaZoom * 100);
+                if (pct !== shownPct && zoomLevelEl) { shownPct = pct; zoomLevelEl.textContent = pct + "%"; }
+                const rot = Math.floor(((spin * 180 / Math.PI) % 360 + 360) % 360);
+                if (rot !== shownRot && rotEl) { shownRot = rot; rotEl.textContent = String(rot).padStart(3, "0") + "°"; }
+                dnaRenderer.render(dnaScene, dnaCamera);
+            }
+            animateDNA();
+
+            /* ---- Interacción ---- */
+            const ptrs = new Map(); let pinchBase = 0, pinchZoom = 8.4;
+            const pinchDist = () => { const [p, q] = [...ptrs.values()]; return Math.hypot(p.x - q.x, p.y - q.y) || 1; };
+            stage.addEventListener("pointerdown", (event) => {
+                if (event.target.closest("button")) return;
+                ptrs.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                if (ptrs.size === 2) { dnaDragActive = false; pinchBase = pinchDist(); pinchZoom = dnaZoomTarget; }
+                else {
+                    dnaDragActive = true; dnaLastPointerX = event.clientX; dnaLastPointerY = event.clientY; dnaLastPointerT = event.timeStamp;
+                    dnaVelYaw = 0; dnaVelPitch = 0; stage.classList.add("dragging");
+                }
+                stage.setPointerCapture?.(event.pointerId);
+            });
+            stage.addEventListener("pointermove", (event) => {
+                const rect = stage.getBoundingClientRect();
+                dnaPointerX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+                dnaPointerY = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+                if (ptrs.has(event.pointerId)) ptrs.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                if (ptrs.size === 2) { dnaZoomTarget = dnaClampZoom(pinchZoom * pinchBase / pinchDist()); dnaZoomIsDefault = false; return; }
+                if (!dnaDragActive) return;
+                const dx = event.clientX - dnaLastPointerX, dy = event.clientY - dnaLastPointerY;
+                const ms = Math.max(event.timeStamp - dnaLastPointerT, 8) / 1000;
+                dnaLastPointerX = event.clientX; dnaLastPointerY = event.clientY; dnaLastPointerT = event.timeStamp;
+                dnaTargetYaw += dx * 0.008;
+                dnaTargetPitch = Math.max(-1.35, Math.min(1.35, dnaTargetPitch + dy * 0.008));
+                dnaVelYaw = Math.max(-6, Math.min(6, dx * 0.008 / ms)); dnaVelPitch = Math.max(-6, Math.min(6, dy * 0.008 / ms));
+            });
+            const stopDNADrag = (event) => {
+                ptrs.delete(event.pointerId);
+                if (ptrs.size === 1) { const p = [...ptrs.values()][0]; dnaDragActive = true; dnaLastPointerX = p.x; dnaLastPointerY = p.y; dnaLastPointerT = event.timeStamp; }
+                else { dnaDragActive = false; stage.classList.remove("dragging"); }
+            };
+            stage.addEventListener("pointerup", stopDNADrag);
+            stage.addEventListener("pointercancel", stopDNADrag);
+            stage.addEventListener("pointerleave", () => { if (!dnaDragActive) { dnaPointerX = 0; dnaPointerY = 0; } });
+            stage.addEventListener("touchmove", (event) => { if (event.cancelable) event.preventDefault(); }, { passive: false });
+            stage.addEventListener("wheel", (event) => { // rueda = zoom en pantalla completa; en modo normal sigue haciendo scroll
+                if (document.fullscreenElement !== stage) return;
+                event.preventDefault(); dnaZoomBy(Math.exp(event.deltaY * 0.0012));
+            }, { passive: false });
+            document.getElementById("dnaZoomIn")?.addEventListener("click", () => dnaZoomBy(0.8));
+            document.getElementById("dnaZoomOut")?.addEventListener("click", () => dnaZoomBy(1.25));
+            document.getElementById("dnaZoomReset")?.addEventListener("click", dnaResetView);
+            document.addEventListener("keydown", (event) => {
+                if (document.fullscreenElement !== stage) return;
+                if (event.key === "+" || event.key === "=") dnaZoomBy(0.8);
+                else if (event.key === "-" || event.key === "_") dnaZoomBy(1.25);
+                else if (event.key === "0") dnaResetView();
+            });
+            const fullscreenBtn = document.getElementById("dnaFullscreenBtn"), caption = document.getElementById("dnaCaption");
+            fullscreenBtn?.addEventListener("click", async () => {
+                try { if (!document.fullscreenElement) await stage.requestFullscreen(); else await document.exitFullscreen(); }
+                catch (error) { fullscreenBtn.textContent = "FULLSCREEN NO DISPONIBLE"; }
+            });
+            document.addEventListener("fullscreenchange", () => {
+                const full = document.fullscreenElement === stage;
+                if (fullscreenBtn) fullscreenBtn.textContent = full ? "⤢ EXIT FULLSCREEN" : "⛶ FULLSCREEN";
+                if (caption) caption.textContent = full ? "EVOLUTION CORE · MOLECULAR STRUCTURE / DRAG TO ROTATE · WHEEL TO ZOOM · 0 TO RESET" : "EVOLUTION CORE · MOLECULAR STRUCTURE / DRAG TO INTERACT";
+                resizeDNA();
+            });
+            window.addEventListener("resize", resizeDNA);
+            if (window.ResizeObserver) new ResizeObserver(resizeDNA).observe(stage);
+
+            dnaReady = true;
+            dnaSetLoader(1, "SECUENCIA LISTA");
+            document.getElementById("dnaLoader")?.classList.add("done");
+            resizeDNA();
+        } catch (error) {
+            console.error("HOMO NOVUS · error al iniciar el ADN 3D:", error);
+            dnaSetLoader(0, "ERROR AL INICIAR EL ADN 3D · ABRE LA CONSOLA (F12)");
+        }
+    }
+
+    function resizeDNA() {
+        const stage = document.getElementById("dnaStage");
+        if (!dnaRenderer || !dnaCamera || !stage || stage.clientWidth === 0) return;
+        dnaCamera.aspect = stage.clientWidth / stage.clientHeight;
+        dnaCamera.updateProjectionMatrix();
+        dnaRenderer.setSize(stage.clientWidth, stage.clientHeight, false);
+    }
+
+    function showModule(moduleId, button) {
+        document.querySelectorAll('.module-content').forEach(module => module.classList.remove('active'));
+        document.getElementById(moduleId).classList.add('active');
+        if (moduleId === 'evolution') { requestAnimationFrame(() => { initDNA3D(); resizeDNA(); }); }
+        document.querySelectorAll('.nav-button').forEach(navButton => navButton.classList.remove('active'));
+        button.classList.add('active');
+        const names = { dashboard: 'Command Center', evolution: 'Evolution Core', knowledge: 'Knowledge Core', forge: 'Project Forge' };
+        document.getElementById('pageName').textContent = names[moduleId];
+    }
+
+    // PRECARGA: el ADN se construye en segundo plano mientras ves el Command Center,
+    // así al abrir Evolution Core ya está listo.
+    function dnaPrewarm() {
+        const go = () => initDNA3D();
+        if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 1200 }); else setTimeout(go, 250);
+    }
+    if (document.readyState === "complete") dnaPrewarm(); else window.addEventListener("load", dnaPrewarm);
+</script>
+<script>
+/* ===== HOMO NOVUS v1.0 · Base de datos local común ===== */
+const HomoStore = (function () {
+    const NS = 'homoNovus.';
+    let ok = true;
+    try { localStorage.setItem(NS + 'probe', '1'); localStorage.removeItem(NS + 'probe'); } catch (e) { ok = false; }
+    const getRaw = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const setRaw = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+    const removeRaw = k => { try { localStorage.removeItem(k); } catch (e) { /* nada */ } };
+    return {
+        available: () => ok, getRaw, setRaw, removeRaw,
+        // Ayudantes JSON con prefijo, listos para Knowledge Core y Project Forge
+        get: (k, fallback) => { const r = getRaw(NS + k); if (r == null) return fallback; try { return JSON.parse(r); } catch (e) { return fallback; } },
+        set: (k, v) => setRaw(NS + k, JSON.stringify(v)),
+        remove: k => removeRaw(NS + k)
+    };
+})();
+
+/* ===== HOMO NOVUS v1.0 · Sistema de XP verificado ===== */
+(function () {
+    'use strict';
+    const CFG = { minMs: 20 * 60000, maxMs: 90 * 60000, dayCap: 300, maxSessions: 4, immediate: 0.6, perSession: 150, floorXp: 30, xpPerMin: 2, minWords: 80, recallWords: 40, reviewAfter: 20 * 36e5, reviewTtl: 7 * 864e5, beatMs: 15000, beatGap: 240000, tolMs: 3 * 60000 };
+    const KEY = 'homoNovus.xp.chain', BAK = 'homoNovus.xp.chain.bak', LEGACY = 'homo_novus_xp_v1', SALT = 'HN·κ7·2026';
+    const RANKS = ['Iniciado', 'Explorador del conocimiento', 'Investigador novato', 'Analista', 'Especialista', 'Científico', 'Innovador', 'Arquitecto de ideas', 'Maestro del conocimiento', 'Arquitecto del conocimiento'];
+    const STOP = new Set('que los las una uno del con por para como pero mas este esta esto son sus the and for with that this from are was not'.split(' '));
+
+    /* ---------- utilidades ---------- */
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const words = s => norm(s).match(/[a-z0-9]+/g) || [];
+    const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const pad = n => String(n).padStart(2, '0');
+    const dayKey = ts => { const d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }; // día LOCAL (antes era UTC)
+    const fmt = ms => { const s = Math.floor(ms / 1000); return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60); };
+    const dur = ms => { ms = Math.max(0, ms); const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.ceil(ms % 36e5 / 6e4); return d ? d + ' d ' + h + ' h' : h ? h + ' h ' + m + ' min' : m + ' min'; };
+    const when = ts => new Date(ts).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
+
+    /* ---------- hash (cadena de integridad) ---------- */
+    function cyrb53(str, seed) {
+        let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+        for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+    }
+    const H = s => cyrb53(SALT + s, 7).toString(36) + cyrb53(s + SALT, 13).toString(36);
+    const head = L => L.length ? L[L.length - 1].h : 'GENESIS';
+    const entryHash = (prev, e) => H(prev + JSON.stringify([e.i, e.t, e.k, e.x, e.u, e.d]));
+    const signature = s => H(head(s.ledger) + '|' + JSON.stringify(s.meta) + '|' + JSON.stringify(s.active));
+    function verify(s) {
+        if (!s || !Array.isArray(s.ledger) || !s.meta || typeof s.sig !== 'string') return false;
+        let prev = 'GENESIS';
+        for (const e of s.ledger) { if (!e || e.h !== entryHash(prev, e)) return false; prev = e.h; }
+        return s.sig === signature(s);
+    }
+
+    /* ---------- estado ---------- */
+    let S, D, leader = false, tv = { ok: false, off: 0, at: 0 }, lastMono = null, bannerTimer, openReview = null;
+    const trk = { report: 0, recall: 0 };
+    const blank = () => ({ ledger: [], active: null, meta: { inst: rid(), tamper: 0, n: 0, lastSeen: 0 } });
+    const parse = raw => { try { const o = JSON.parse(raw); return verify(o) ? o : null; } catch (e) { return null; } };
+    function appendTo(st, kind, x, unverified, d, t) {
+        const e = { i: st.ledger.length, t, k: kind, x, u: unverified ? 1 : 0, d };
+        e.h = entryHash(head(st.ledger), e);
+        st.ledger.push(e);
+        st.meta.lastSeen = Math.max(st.meta.lastSeen || 0, t);
+    }
+    const append = (kind, x, u, d, t) => appendTo(S, kind, x, u, d, t);
+
+    /* ---------- migración de tus datos anteriores (una sola vez) ---------- */
+    function migrateLegacy() {
+        const raw = HomoStore.getRaw(LEGACY); if (!raw) return null;
+        let d; try { d = JSON.parse(raw); } catch (e) { return null; }
+        if (!d || d.version !== 1 || !Array.isArray(d.ledger)) return null;
+        const st = blank(), now = Date.now(), dayXp = {}, daySes = {};
+        const pendBy = {}; (Array.isArray(d.reviews) ? d.reviews : []).forEach(r => { if (r && r.status === 'pending') pendBy[r.sessionId] = r; });
+        const list = d.ledger.filter(e => e && Number.isFinite(+e.at) && +e.at <= now + 300000).sort((a, b) => a.at - b.at);
+        const maxImm = Math.floor(CFG.perSession * CFG.immediate), maxRev = CFG.perSession - maxImm;
+        let kept = 0, dropped = d.ledger.length - list.length;
+        for (const e of list) {
+            const t = +e.at, day = dayKey(t), room = CFG.dayCap - (dayXp[day] || 0);
+            if (e.type === 'session') {
+                if ((daySes[day] || 0) >= CFG.maxSessions) { dropped++; continue; }
+                const x = Math.max(0, Math.min(Math.floor(+e.xp || 0), maxImm, room));
+                const r = pendBy[e.id], pend = r ? Math.max(0, Math.min(Math.floor(+r.xp || 0), maxRev)) : 0;
+                const text = String(e.report || '').slice(0, 6000), cs = (Array.isArray(e.concepts) ? e.concepts : []).slice(0, 6).map(c => String(c).slice(0, 60));
+                daySes[day] = (daySes[day] || 0) + 1; dayXp[day] = (dayXp[day] || 0) + x;
+                appendTo(st, 'session', x, false, { id: String(e.id || rid()), area: String(e.area || 'Otra').slice(0, 30), topic: 'Sesión anterior', source: '(registrada antes de la v1.0)', min: Math.max(0, Math.min(90, Math.floor(+e.minutes || 0))), text, concepts: cs, question: '', words: words(text).length, full: x + pend, pending: pend, legacy: 1 }, t);
+                kept++;
+            } else if (e.type === 'review') {
+                const x = Math.max(0, Math.min(Math.floor(+e.xp || 0), maxRev, room));
+                dayXp[day] = (dayXp[day] || 0) + x;
+                appendTo(st, 'legacy', x, false, { type: 'review', area: String(e.area || 'Otra').slice(0, 30) }, t); kept++;
+            } else dropped++;
+        }
+        st.meta.migrated = { from: LEGACY, at: now, kept, dropped };
+        return st;
+    }
+
+    function load() {
+        const rm = HomoStore.getRaw(KEY), rb = HomoStore.getRaw(BAK);
+        const m = rm && parse(rm), b = rb && parse(rb);
+        let s, tampered = false, migrated = false;
+        if (m && b) { s = b.meta.n > m.meta.n ? b : m; if (b.meta.n > m.meta.n) tampered = true; } // copia más nueva = alguien intentó volver atrás
+        else s = m || b || null;
+        if ((rm && !m) || (rb && !b)) tampered = true;
+        if (!s && !rm && !rb) { const mg = migrateLegacy(); if (mg) { s = mg; migrated = true; } }
+        if (!s) { s = blank(); if (rm || rb) tampered = true; }
+        return { s, tampered, migrated };
+    }
+    function save() {
+        S.meta.n = (S.meta.n || 0) + 1;
+        S.sig = signature(S);
+        const raw = JSON.stringify(S);
+        if (!HomoStore.setRaw(KEY, raw) || !HomoStore.setRaw(BAK, raw)) say('No se pudo guardar: el almacenamiento del navegador está lleno o bloqueado.', 'error');
+    }
+
+    /* ---------- datos derivados: el XP nunca se guarda, se calcula del registro ---------- */
+    function derive() {
+        const sessions = [], by = {}, credits = []; let xp = 0;
+        for (const e of S.ledger) {
+            if (e.k === 'session') {
+                const x = e.d.legacy ? e.x : Math.min(e.x, Math.round(e.d.full * CFG.immediate));
+                const o = { e, id: e.d.id, x, pend: e.d.pending, rel: 0, status: e.d.pending > 0 ? 'pending' : 'done' };
+                by[o.id] = o; sessions.push(o); xp += x; credits.push({ t: e.t, x });
+            } else if (e.k === 'review') {
+                const o = by[e.d.ref];
+                if (o && o.status === 'pending') { const r = Math.min(e.x, o.pend); xp += r; o.rel = r; o.status = 'reviewed'; o.rv = e.d; credits.push({ t: e.t, x: r }); }
+            } else if (e.k === 'expire') {
+                const o = by[e.d.ref]; if (o && o.status === 'pending') o.status = 'expired';
+            } else if (e.k === 'legacy') { xp += e.x; credits.push({ t: e.t, x: e.x }); }
+        }
+        return { xp, sessions, by, credits };
+    }
+    const need = L => 500 * (L - 1) + 125 * (L - 1) * (L - 2);              // misma fórmula de niveles que ya tenías
+    function levelInfo(xp) { let L = 1; while (xp >= need(L + 1) && L < 10000) L++; const lo = need(L), hi = need(L + 1); return { L, lo, hi, pct: Math.max(0, Math.min(100, (xp - lo) / (hi - lo) * 100)) }; }
+    function todayStats(day) {
+        let xp = 0, n = 0;
+        for (const c of D.credits) if (dayKey(c.t) === day) xp += c.x;
+        for (const o of D.sessions) if (dayKey(o.e.t) === day) n++;
+        return { xp, n };
+    }
+    function streakNow(t) {
+        const days = new Set(D.sessions.map(o => dayKey(o.e.t))), d = new Date(t); d.setHours(12);
+        if (!days.has(dayKey(d))) { d.setDate(d.getDate() - 1); if (!days.has(dayKey(d))) return 0; }
+        let c = 1; for (;;) { d.setDate(d.getDate() - 1); if (days.has(dayKey(d))) c++; else return c; }
+    }
+    const reviewInfo = (o, now) => { const at = o.e.t + CFG.reviewAfter, ex = o.e.t + CFG.reviewTtl; return { st: now >= ex ? 'expired' : now < at ? 'locked' : 'ready', at, ex }; };
+
+    /* ---------- hora verificada en línea ---------- */
+    async function fetchJSON(url, ms) {
+        const c = new AbortController(), tm = setTimeout(() => c.abort(), ms || 4000);
+        try { const r = await fetch(url, { cache: 'no-store', signal: c.signal }); return await r.json(); } finally { clearTimeout(tm); }
+    }
+    async function verifyTime() {
+        const srcs = [
+            async () => (await fetchJSON('https://worldtimeapi.org/api/timezone/Etc/UTC')).unixtime * 1000,
+            async () => Date.parse((await fetchJSON('https://timeapi.io/api/Time/current/zone?timeZone=UTC')).dateTime.split('.')[0] + 'Z')
+        ];
+        for (const f of srcs) {
+            try { const t0 = Date.now(), ms = await f(), t1 = Date.now(); if (Number.isFinite(ms)) { tv = { ok: true, off: ms - (t0 + t1) / 2, at: t1 }; return tv; } } catch (e) { /* siguiente fuente */ }
+        }
+        tv = { ok: false, off: 0, at: Date.now() }; return tv;
+    }
+    const nowTs = () => Date.now() + (tv.ok ? tv.off : 0);
+    function timeGate() {
+        if (tv.ok && Math.abs(tv.off) > CFG.tolMs) return { blocked: true, msg: 'Tu reloj está desfasado ' + Math.round(Math.abs(tv.off) / 60000) + ' min respecto a la hora real. Sincronízalo (Windows: Configuración › Hora e idioma › Sincronizar ahora) y vuelve a intentar.' };
+        if (nowTs() < (S.meta.lastSeen || 0) - CFG.tolMs) return { blocked: true, msg: 'El reloj del sistema retrocedió respecto a tu último registro. Sincroniza la hora y vuelve a intentar.' };
+        return { blocked: false, mult: tv.ok ? 1 : 0.5, verified: tv.ok };
+    }
+
+    /* ---------- verificación de textos ---------- */
+    const shingles = w => { const s = new Set(); for (let i = 0; i < w.length - 2; i++) s.add(w[i] + ' ' + w[i + 1] + ' ' + w[i + 2]); return s; };
+    const jaccard = (a, b) => { if (!a.size || !b.size) return 0; let n = 0; for (const x of a) if (b.has(x)) n++; return n / (a.size + b.size - n); };
+    function qualityErrors(text, minWords, typed, isReport) {
+        const err = [], w = words(text), n = w.length;
+        if (n < minWords) err.push('Escribe al menos ' + minWords + ' palabras (llevas ' + n + ').');
+        if (n >= 10) {
+            if (new Set(w).size / n < 0.45) err.push('Hay demasiadas palabras repetidas: desarrolla más ideas distintas.');
+            const f = {}; w.forEach(x => f[x] = (f[x] || 0) + 1);
+            if (Math.max(...Object.values(f)) / n > 0.15) err.push('Una misma palabra domina el texto.');
+            if (w.filter(x => /[aeiouy]/.test(x)).length / n < 0.88) err.push('El texto parece tener letras al azar.');
+            if (n >= 20 && shingles(w).size / (n - 2) < 0.9) err.push('Hay frases repetidas dentro del texto.');
+            const avg = w.join('').length / n; if (avg < 3 || avg > 10) err.push('La longitud de las palabras no parece la de un texto natural.');
+        }
+        if (isReport && (text.match(/[.!?](\s|$)/g) || []).length < 3) err.push('Escribe al menos 3 oraciones completas.');
+        if (typed < text.length * 0.6) err.push('El texto debe escribirse a mano en este recuadro: pegar o arrastrar texto está bloqueado.');
+        return err;
+    }
+    const conceptToks = c => words(c).filter(t => t.length >= 3 && !STOP.has(t));
+    const conceptOk = c => c.trim().length >= 4 && conceptToks(c).length > 0;
+    const conceptIn = (c, pref) => { const t = conceptToks(c); return t.length > 0 && t.every(x => pref.has(x.slice(0, 5))); };
+
+    /* ---------- avisos ---------- */
+    function say(msg, kind) {
+        const b = $('xpBanner'); if (!b) return;
+        b.className = 'xp-alert' + (kind ? ' ' + kind : ''); b.textContent = msg;
+        clearTimeout(bannerTimer); if (kind !== 'error') bannerTimer = setTimeout(() => { b.className = 'xp-alert'; }, 12000);
+    }
+    function showErrors(id, list) { const el = $(id); if (el) el.innerHTML = '<ul>' + list.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>'; return false; }
+    const clearErrors = id => { const el = $(id); if (el) el.innerHTML = ''; };
+    function guardLeader() { if (leader) return true; say('Esta es una pestaña secundaria (solo lectura). Usa la primera pestaña de HOMO NOVUS que abriste, o ciérrala y vuelve aquí.', 'warn'); return false; }
+
+    /* ---------- tiempo activo: reloj monótono, no depende de la hora del sistema ---------- */
+    function beat() {
+        const A = S.active;
+        if (!leader || !A || A.finished) { lastMono = null; return; }
+        const now = performance.now();
+        if (lastMono !== null) { const g = now - lastMono; if (g > 0 && g <= CFG.beatGap) A.ms = Math.min(CFG.maxMs, A.ms + g); }
+        lastMono = now; save();
+    }
+    const liveMs = () => { const A = S.active; return A ? Math.min(CFG.maxMs, A.ms + (!A.finished && lastMono !== null && leader ? Math.min(performance.now() - lastMono, CFG.beatMs * 1.5) : 0)) : 0; };
+
+    /* ---------- acciones ---------- */
+    function startSession() {
+        if (!guardLeader()) return;
+        const topic = $('xpTopic').value.trim(), source = $('xpSource').value.trim(), area = $('xpArea').value, errs = [];
+        if (topic.length < 4) errs.push('Escribe un tema específico (mínimo 4 letras).');
+        if (source.length < 6) errs.push('Indica tu fuente: libro, artículo o URL (mínimo 6 caracteres).');
+        const t = nowTs(), td = todayStats(dayKey(t)), g = timeGate();
+        if (g.blocked) errs.push(g.msg);
+        if (td.n >= CFG.maxSessions) errs.push('Ya registraste ' + CFG.maxSessions + ' sesiones hoy. Vuelve mañana.');
+        else if (td.xp >= CFG.dayCap) errs.push('Ya alcanzaste el límite diario de ' + CFG.dayCap + ' XP. Vuelve mañana.');
+        if (errs.length) return say(errs.join(' '), 'error');
+        S.active = { id: rid(), area, topic, source, ms: 0, started: t, finished: false };
+        save(); lastMono = performance.now(); $('xpTopic').value = ''; $('xpSource').value = '';
+        say('Sesión iniciada. Mantén HOMO NOVUS abierto mientras estudias.', '');
+        renderAll();
+    }
+    function finishSession() {
+        if (!guardLeader()) return;
+        beat(); const A = S.active; if (!A || A.finished) return;
+        if (A.ms < CFG.minMs) return say('Aún no llegas al mínimo de 20 minutos de tiempo verificado. La sesión continúa.', 'error');
+        A.finished = true; lastMono = null; save();
+        say('Tiempo registrado: ' + Math.floor(A.ms / 60000) + ' min. Ahora escribe tu informe para reclamar el XP.', '');
+        renderAll(); $('xpReport').focus();
+    }
+    function cancelSession() {
+        if (!guardLeader() || !S.active) return;
+        if (typeof confirm === 'function' && !confirm('¿Descartar la sesión? El tiempo acumulado se perderá.')) return;
+        S.active = null; lastMono = null; save(); resetReportForm(); say('Sesión descartada.', ''); renderAll();
+    }
+    function resetReportForm() { ['xpReport', 'xpC1', 'xpC2', 'xpC3', 'xpQuestion'].forEach(id => { $(id).value = ''; }); trk.report = 0; clearErrors('xpErrors'); updateCounter('xpReport', 'xpWc'); }
+    async function submitReport(ev) {
+        ev.preventDefault(); if (!guardLeader()) return;
+        const A = S.active; if (!A || !A.finished) return say('Primero finaliza una sesión de al menos 20 minutos.', 'error');
+        const btn = $('xpSubmitBtn'), mins = Math.floor(Math.min(A.ms, CFG.maxMs) / 60000);
+        const text = $('xpReport').value.trim(), cs = ['xpC1', 'xpC2', 'xpC3'].map(id => $(id).value.trim()), q = $('xpQuestion').value.trim();
+        const minW = Math.max(CFG.minWords, Math.min(200, Math.round(mins * 2.5))), errs = [];
+        if (A.ms < CFG.minMs) errs.push('Necesitas al menos 20 min de tiempo verificado.');
+        errs.push(...qualityErrors(text, minW, trk.report, true));
+        const pref = new Set(words(text).map(x => x.slice(0, 5)));
+        cs.forEach((c, i) => {
+            if (!conceptOk(c)) errs.push('Concepto clave ' + (i + 1) + ': escribe un término real (mínimo 4 letras).');
+            else if (!conceptIn(c, pref)) errs.push('El concepto "' + c + '" no aparece en tu informe. Explícalo con tus palabras dentro del texto.');
+        });
+        if (new Set(cs.map(c => words(c).join(' '))).size < 3) errs.push('Los 3 conceptos clave deben ser distintos.');
+        if (words(q).length < 6) errs.push('Escribe una pregunta abierta de al menos 6 palabras sobre lo que aún no entiendes.');
+        const sh = shingles(words(text));
+        for (const o of D.sessions) if (jaccard(sh, shingles(words(o.e.d.text))) > 0.35) { errs.push('Tu informe se parece demasiado a una entrada anterior. Escribe sobre lo nuevo que aprendiste.'); break; }
+        if (errs.length) return showErrors('xpErrors', errs);
+        clearErrors('xpErrors'); btn.disabled = true; say('Verificando la hora…', '');
+        try {
+            await verifyTime();
+            const g = timeGate(); if (g.blocked) return showErrors('xpErrors', [g.msg]);
+            const t = nowTs(), td = todayStats(dayKey(t)), room = CFG.dayCap - td.xp;
+            if (td.n >= CFG.maxSessions) return showErrors('xpErrors', ['Ya registraste ' + CFG.maxSessions + ' sesiones hoy.']);
+            if (room <= 0) return showErrors('xpErrors', ['Ya alcanzaste el límite diario de ' + CFG.dayCap + ' XP.']);
+            const base = Math.min(Math.max(CFG.floorXp, Math.round(mins * CFG.xpPerMin)), CFG.perSession);   // misma fórmula de siempre
+            const raw = Math.round(base * g.mult), full = Math.min(raw, room), imm = Math.floor(full * CFG.immediate), pending = full - imm, before = levelInfo(D.xp).L;
+            append('session', imm, !g.verified, { id: A.id, area: A.area, topic: A.topic, source: A.source, min: mins, text, concepts: cs, question: q, words: words(text).length, full, pending, f: { time: g.mult, capped: raw > full } }, t);
+            S.active = null; lastMono = null; save(); resetReportForm(); D = derive();
+            const after = levelInfo(D.xp).L;
+            say((after > before ? '🎉 ¡Nivel ' + after + ' alcanzado! ' : '') + 'Informe validado: +' + imm + ' XP. ' + pending + ' XP quedan para el repaso (disponible en 20 horas).' + (g.mult < 1 ? ' Hora sin verificar: XP al 50%.' : '') + (raw > full ? ' Se aplicó el límite diario.' : ''), g.mult < 1 ? 'warn' : '');
+            renderAll();
+        } finally { btn.disabled = false; }
+    }
+    function startReview(id) {
+        if (!guardLeader()) return;
+        const o = D.by[id]; if (!o || o.status !== 'pending') return;
+        const r = reviewInfo(o, nowTs()); if (r.st !== 'ready') return;
+        openReview = id; trk.recall = 0; $('xpRecall').value = ''; clearErrors('xpRErrors'); updateCounter('xpRecall', 'xpRc');
+        $('xpReviewTitle').textContent = 'Repaso · ' + o.e.d.area + (o.e.d.legacy ? ' · ' + when(o.e.t) : ' · ' + o.e.d.topic);
+        $('xpReviewInfo').textContent = 'Hasta +' + o.pend + ' XP en juego. Tus notas y conceptos están ocultos: tienes que recordarlos. Solo hay un intento.';
+        $('xpResult').hidden = true; renderAll(); $('xpRecall').focus();
+    }
+    async function submitReview() {
+        if (!guardLeader()) return;
+        const o = D.by[openReview]; if (!o || o.status !== 'pending') { openReview = null; return renderAll(); }
+        const text = $('xpRecall').value.trim(), errs = qualityErrors(text, CFG.recallWords, trk.recall, false);
+        if (errs.length) return showErrors('xpRErrors', errs);
+        clearErrors('xpRErrors'); const btn = $('xpRecallSend'); btn.disabled = true; say('Verificando la hora…', '');
+        try {
+            await verifyTime();
+            const g = timeGate(); if (g.blocked) return showErrors('xpRErrors', [g.msg]);
+            const t = nowTs(), r = reviewInfo(o, t);
+            if (r.st === 'locked') return showErrors('xpRErrors', ['Aún es pronto: este repaso se habilita en ' + dur(r.at - t) + '.']);
+            if (r.st === 'expired') { expireCheck(); openReview = null; say('El plazo de este repaso venció.', 'warn'); return renderAll(); }
+            const pref = new Set(words(text).map(x => x.slice(0, 5))), cs = o.e.d.concepts, hits = cs.map(c => conceptIn(c, pref)), m = hits.filter(Boolean).length;
+            const room = Math.max(0, CFG.dayCap - todayStats(dayKey(t)).xp);
+            const rel = Math.min(Math.round(o.pend * (cs.length ? m / cs.length : 0) * g.mult), room), before = levelInfo(D.xp).L;
+            append('review', rel, !g.verified, { ref: o.id, matched: m, total: cs.length, words: words(text).length, mult: g.mult }, t);
+            save(); openReview = null; D = derive(); const after = levelInfo(D.xp).L, d = o.e.d;
+            $('xpResult').hidden = false;
+            $('xpResult').innerHTML = '<h4>Repaso completado · +' + rel + ' XP</h4><div>Recordaste <b>' + m + ' de ' + cs.length + '</b> conceptos clave:</div><ul>' + cs.map((c, i) => '<li>' + (hits[i] ? '✓' : '✗') + ' ' + esc(c) + '</li>').join('') + '</ul>' +
+                (m < cs.length ? '<div class="xp-sub">Lo que no recordaste (' + (o.pend - rel) + ' XP) se pierde: el repaso solo se hace una vez.</div>' : '') + (g.mult < 1 ? '<div class="xp-sub">Hora sin verificar: XP al 50%.</div>' : '') +
+                '<h4 style="margin-top:12px">Lo que escribiste en la sesión original</h4><div style="white-space:pre-wrap">' + esc(d.text) + '</div>';
+            say(after > before ? '🎉 ¡Nivel ' + after + ' alcanzado!' : 'Repaso completado: +' + rel + ' XP.', '');
+            renderAll();
+        } finally { btn.disabled = false; }
+    }
+    function expireCheck() {
+        if (!leader || !tv.ok) return;
+        const t = nowTs(); let changed = false;
+        for (const o of D.sessions) if (o.status === 'pending' && reviewInfo(o, t).st === 'expired') { append('expire', 0, false, { ref: o.id }, t); changed = true; }
+        if (changed) { save(); D = derive(); if (openReview && D.by[openReview].status !== 'pending') openReview = null; renderAll(); }
+    }
+    function doExport() {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
+        a.download = 'homo-novus-respaldo-' + dayKey(Date.now()) + '.json'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000); say('Respaldo exportado.', '');
+    }
+    function doImport(file) {
+        if (!guardLeader() || !file) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+            const imp = parse(String(rd.result));
+            if (!imp) return say('El archivo no es un respaldo válido de HOMO NOVUS (firma incorrecta o archivo modificado).', 'error');
+            const h = head(S.ledger), has = S.ledger.length > 0 || S.active;
+            if (has && !(imp.ledger.length >= S.ledger.length && (S.ledger.length === 0 || imp.ledger.some(e => e.h === h)))) return say('Ese respaldo no continúa tu registro actual: no se puede usar para volver atrás ni mezclar historiales.', 'error');
+            S = imp; save(); openReview = null; D = derive(); renderAll(); say('Respaldo importado correctamente.', '');
+        };
+        rd.readAsText(file);
+    }
+
+    /* ---------- vistas ---------- */
+    function updateCounter(taId, outId) {
+        const ta = $(taId), out = $(outId); if (!ta || !out) return;
+        let m = +ta.dataset.minw; if (taId === 'xpReport' && S && S.active) m = Math.max(CFG.minWords, Math.min(200, Math.round(Math.floor(liveMs() / 60000) * 2.5)));
+        const n = words(ta.value).length; out.textContent = n + ' / ' + m + ' palabras'; out.className = 'xp-counter' + (n >= m ? ' ok' : '');
+    }
+    function renderProgress() {
+        const li = levelInfo(D.xp), L = pad(li.L), set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+        const rank = RANKS[Math.min(RANKS.length - 1, Math.floor((li.L - 1) / 10))] || RANKS[Math.min(RANKS.length - 1, li.L - 1)];
+        set('dashLevel', 'LV. ' + L); set('dashXp', 'ADN de conocimiento · ' + D.xp + ' XP'); set('evoLevel', 'LEVEL ' + L); set('evoXp', D.xp + ' XP acumulados · faltan ' + (li.hi - D.xp) + ' XP para el nivel ' + (li.L + 1));
+        set('evoStatLevel', L); set('evoStatXp', D.xp + ' XP'); set('evoStatNext', 'LV. ' + pad(li.L + 1)); set('xpRank', rank);
+        if (typeof window.updateDNAEvolution === 'function') window.updateDNAEvolution(li.L, D.xp, li.pct);
+        ['dashBar', 'evoBar'].forEach(id => { const e = $(id); if (e) e.style.width = li.pct.toFixed(1) + '%'; });
+    }
+    function renderMeters() {
+        const t = nowTs(), td = todayStats(dayKey(t)), st = streakNow(t), set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+        set('xpMDay', td.xp + ' / ' + CFG.dayCap); set('xpMSessions', td.n + ' / ' + CFG.maxSessions); set('xpMStreak', st + (st === 1 ? ' día' : ' días'));
+        set('xpMPending', D.sessions.filter(o => o.status === 'pending').reduce((a, o) => a + o.pend, 0) + ' XP');
+    }
+    function renderSession() {
+        const A = S.active; $('xpStartBox').hidden = !!A; $('xpActiveBox').hidden = !A;
+        $('xpReportFields').disabled = !(A && A.finished); $('xpReportLock').hidden = !!(A && A.finished);
+        if (A) {
+            $('xpSessionStatus').textContent = A.finished ? A.area + ' · ' + A.topic + ' — sesión finalizada con ' + Math.floor(A.ms / 60000) + ' min verificados. Completa el informe para reclamar tu XP.' : A.area + ' · ' + A.topic;
+            $('xpFinishBtn').hidden = A.finished;
+            const lbl = $('xpMinWords'); if (lbl) { const m = Math.max(CFG.minWords, Math.min(200, Math.round(Math.floor(A.ms / 60000) * 2.5))); lbl.textContent = '(mínimo ' + m + ' palabras)'; }
+        }
+        tickClock(); updateCounter('xpReport', 'xpWc');
+    }
+    function tickClock() {
+        const A = S.active; if (!A) return;
+        const ms = liveMs(); $('xpTimer').textContent = fmt(ms); $('xpSessionBar').style.width = Math.min(100, ms / CFG.maxMs * 100) + '%';
+        $('xpFinishBtn').disabled = !(A.ms >= CFG.minMs && leader && !A.finished);
+        $('xpActiveHint').textContent = A.finished ? '' : A.ms >= CFG.maxMs ? 'Llegaste al límite de 90 min. Finaliza para escribir tu informe.' : ms >= CFG.minMs ? 'Ya puedes finalizar. Cada minuto extra suma XP (hasta 90 min).' : 'Faltan ' + Math.ceil((CFG.minMs - ms) / 60000) + ' min de tiempo verificado para poder finalizar.';
+    }
+    function renderReviews() {
+        const el = $('xpReviews'), list = D.sessions.filter(o => o.status === 'pending'), now = nowTs();
+        el.innerHTML = list.map(o => { const r = reviewInfo(o, now), d = o.e.d;
+            return '<div class="xp-list-item"><span><b>' + esc(d.legacy ? d.area + ' · ' + when(o.e.t) : d.topic) + '</b><span class="xp-sub">' + esc(d.area) + ' · hasta +' + o.pend + ' XP</span></span>' +
+                (r.st === 'ready' ? '<span><button class="action xp-small" data-review="' + esc(o.id) + '" type="button" style="margin:0;padding:8px 14px">Repasar</button><span class="xp-sub">vence en ' + dur(r.ex - now) + '</span></span>' : r.st === 'locked' ? '<span class="xp-chip">se habilita en ' + dur(r.at - now) + '</span>' : '<span class="xp-chip bad">plazo vencido</span>') + '</div>'; }).join('') ||
+            '<div class="xp-list-item">No hay repasos pendientes.</div>';
+        $('xpReviewBox').hidden = !openReview;
+    }
+    function renderHistory() {
+        const el = $('xpHistory');
+        el.innerHTML = D.sessions.slice().reverse().slice(0, 15).map(o => { const d = o.e.d; let chip;
+            if (o.status === 'pending') chip = '<span class="xp-chip">+' + o.x + ' XP · ' + o.pend + ' pendientes</span>';
+            else if (o.status === 'reviewed') chip = '<span class="xp-chip good">+' + o.x + ' + ' + o.rel + ' XP</span>';
+            else if (o.status === 'expired') chip = '<span class="xp-chip bad">+' + o.x + ' XP · ' + o.pend + ' perdidos</span>';
+            else chip = '<span class="xp-chip good">+' + o.x + ' XP</span>';
+            const body = o.status === 'pending' ? 'Los detalles se ocultan hasta completar o perder el repaso, para que el repaso sea realmente de memoria.' :
+                esc(d.text) + '\n\nConceptos clave: ' + d.concepts.map(esc).join(' · ') + (d.question ? '\nPregunta abierta: ' + esc(d.question) : '') + '\nFuente: ' + esc(d.source);
+            return '<details><summary><span><b>' + esc(d.topic) + '</b><span class="xp-sub">' + esc(d.area) + ' · ' + d.min + ' min · ' + when(o.e.t) + (o.e.u ? ' · hora sin verificar' : '') + '</span></span>' + chip + '</summary><div class="xp-body">' + body + '</div></details>'; }).join('') ||
+            '<div class="xp-list-item">Todavía no hay actividad.</div>';
+    }
+    function renderIntegrity() {
+        const ok = verify(S), chips = [];
+        chips.push('<span class="xp-chip ' + (ok ? 'good' : 'bad') + '">SELLO ' + (ok ? 'VÁLIDO' : 'ALTERADO') + ' · ' + esc(head(S.ledger).slice(0, 8).toUpperCase()) + '</span>');
+        chips.push(tv.ok ? (Math.abs(tv.off) > CFG.tolMs ? '<span class="xp-chip bad">RELOJ DESFASADO ' + Math.round(Math.abs(tv.off) / 60000) + ' MIN</span>' : '<span class="xp-chip good">HORA VERIFICADA</span>') : '<span class="xp-chip bad">HORA SIN VERIFICAR · XP AL 50%</span>');
+        if (S.meta.tamper) chips.push('<span class="xp-chip bad">ALTERACIONES DETECTADAS: ' + S.meta.tamper + '</span>');
+        if (!HomoStore.available()) chips.push('<span class="xp-chip bad">ALMACENAMIENTO NO DISPONIBLE</span>');
+        if (!leader) chips.push('<span class="xp-chip bad">PESTAÑA SECUNDARIA · SOLO LECTURA</span>');
+        $('xpIntegrity').innerHTML = chips.join('');
+    }
+    function renderAll() { D = derive(); renderProgress(); renderMeters(); renderSession(); renderReviews(); renderHistory(); renderIntegrity(); }
+
+    /* ---------- eventos ---------- */
+    function wire() {
+        const panel = $('xpPanel'); if (!panel) return;
+        $('xpStartBtn').addEventListener('click', startSession);
+        $('xpFinishBtn').addEventListener('click', finishSession);
+        $('xpCancelBtn').addEventListener('click', cancelSession);
+        $('xpReportForm').addEventListener('submit', submitReport);
+        $('xpRecallSend').addEventListener('click', submitReview);
+        $('xpRecallCancel').addEventListener('click', () => { openReview = null; renderAll(); });
+        $('xpReviews').addEventListener('click', e => { const b = e.target.closest('[data-review]'); if (b) startReview(b.dataset.review); });
+        $('xpExportBtn').addEventListener('click', doExport);
+        $('xpImportBtn').addEventListener('click', () => $('xpImportFile').click());
+        $('xpImportFile').addEventListener('change', e => { doImport(e.target.files[0]); e.target.value = ''; });
+        $('xpRetimeBtn').addEventListener('click', () => { say('Verificando la hora…', ''); verifyTime().then(() => { renderIntegrity(); expireCheck(); say(tv.ok ? 'Hora verificada.' : 'No se pudo verificar la hora. Revisa tu conexión; mientras tanto el XP se reduce al 50%.', tv.ok ? '' : 'warn'); }); });
+        panel.addEventListener('input', e => { if (e.target.id === 'xpReport') updateCounter('xpReport', 'xpWc'); else if (e.target.id === 'xpRecall') updateCounter('xpRecall', 'xpRc'); });
+        // Escritura a mano: se bloquea pegar/arrastrar y se cuenta lo realmente tecleado
+        const tracked = e => e.target.dataset && e.target.dataset.track !== undefined;
+        panel.addEventListener('beforeinput', e => {
+            if (!tracked(e)) return;
+            const t = e.inputType || '', k = e.target.dataset.track;
+            if (/FromPaste|FromDrop|FromYank/.test(t)) { e.preventDefault(); say('Pegar o arrastrar texto está desactivado: escríbelo con tus propias palabras.', 'warn'); return; }
+            if (k === 'report' || k === 'recall') {
+                if (t === 'insertText') trk[k] += (e.data || '').length;
+                else if (t === 'insertLineBreak' || t === 'insertParagraph') trk[k] += 1;
+                else if (t === 'insertReplacementText') trk[k] += e.dataTransfer ? e.dataTransfer.getData('text').length : (e.data || '').length;
+            }
+        }, true);
+        panel.addEventListener('compositionend', e => { const k = e.target.dataset && e.target.dataset.track; if (k === 'report' || k === 'recall') trk[k] += (e.data || '').length; });
+        ['paste', 'drop'].forEach(ev => panel.addEventListener(ev, e => { if (tracked(e)) { e.preventDefault(); say('Pegar o arrastrar texto está desactivado: escríbelo con tus propias palabras.', 'warn'); } }, true));
+    }
+
+    /* ---------- herramientas internas de administración (pruebas) ---------- */
+    window.HNAdminXP = {
+        getState() { D = derive(); const li = levelInfo(D.xp); return { xp: D.xp, level: li.L, next: li.hi, tier: Math.min(4, Math.floor((li.L - 1) / 5)) }; },
+        setXP(target) {
+            if (!leader) throw new Error('El registro todavía se está inicializando.');
+            target = Math.max(0, Math.min(100000000, Math.floor(Number(target) || 0)));
+            D = derive(); const delta = target - D.xp;
+            if (!delta) return this.getState();
+            append('legacy', delta, false, { type: 'admin-adjustment', note: 'Ajuste manual de laboratorio' }, nowTs());
+            save(); renderAll(); return this.getState();
+        },
+        setLevel(level) {
+            level = Math.max(1, Math.min(10000, Math.floor(Number(level) || 1)));
+            const result = this.setXP(need(level));
+            // Sincronización explícita: el panel Admin y el ADN reciben el mismo estado confirmado.
+            D = derive();
+            const info = levelInfo(D.xp);
+            if (typeof window.updateDNAEvolution === 'function') window.updateDNAEvolution(info.L, D.xp, info.pct);
+            renderAll();
+            return this.getState();
+        },
+        grantXP(amount) {
+            amount = Math.max(0, Math.min(10000000, Math.floor(Number(amount) || 0)));
+            D = derive(); return this.setXP(D.xp + amount);
+        }
+    };
+
+    /* ---------- arranque ---------- */
+    function becomeLeader() {
+        leader = true;
+        const r = load(); S = r.s;
+        if (r.tampered) S.meta.tamper = (S.meta.tamper || 0) + 1;
+        if (r.tampered || r.migrated || !S.sig) save();   // primer arranque: se firma el registro vacío
+        renderAll();
+        if (r.tampered) say('Se detectó una modificación manual de tus datos. Se restauró la última copia válida y la alteración quedó registrada.', 'error');
+        else if (r.migrated) { const m = S.meta.migrated; say('Tus datos anteriores se migraron al nuevo registro firmado: ' + D.xp + ' XP conservados (' + m.kept + ' entradas' + (m.dropped ? ', ' + m.dropped + ' descartadas por superar los límites' : '') + ').', 'warn'); }
+    }
+    function init() {
+        const r = load(); S = r.s; D = derive();
+        wire(); renderAll();
+        if (navigator.locks && navigator.locks.request) navigator.locks.request('hn-xp-leader', () => { becomeLeader(); return new Promise(() => {}); }); // solo una pestaña acumula tiempo
+        else becomeLeader();
+        window.addEventListener('storage', e => { if (!leader && (e.key === KEY || e.key === null)) { S = load().s; renderAll(); } });
+        setInterval(beat, CFG.beatMs);
+        setInterval(tickClock, 1000);
+        setInterval(() => { renderMeters(); renderReviews(); expireCheck(); }, 60000);
+        verifyTime().then(() => { renderIntegrity(); expireCheck(); });
+        setInterval(() => verifyTime().then(renderIntegrity), 30 * 60000);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+
+<script>
+/* ===== HOMO NOVUS 4.0 · Functional research modules ===== */
+(()=>{'use strict';
+const $=id=>document.getElementById(id), KEY='homoNovus.v4.workspace';
+const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{projects:[],notes:[],missions:[],settings:{}}}catch(e){return{projects:[],notes:[],missions:[],settings:{}}}};
+let db=read(); const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));if(typeof refreshDashboard==='function')refreshDashboard();toast('Cambios guardados localmente');}catch(e){toast('No se pudo guardar: almacenamiento lleno');}};
+function toast(t){let el=$('hnToast');if(!el){el=document.createElement('div');el.id='hnToast';el.className='hn-toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2300)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const modules=[['training','◷','Training Hub'],['research','⌬','Research Lab'],['missions','✧','Missions'],['analytics','▥','Analytics'],['settings','⚙','System Settings']];
+const sidebar=document.querySelector('.sidebar'), bottom=sidebar.querySelector('.sidebar-bottom');
+modules.forEach(([id,icon,label])=>{let b=document.createElement('button');b.className='nav-button';b.dataset.module=id;b.innerHTML=`<span class="nav-icon">${icon}</span><span class="nav-label">${label}</span>`;b.addEventListener('click',()=>navigate(id,b));sidebar.insertBefore(b,bottom)});
+const main=document.querySelector('main');
+const html={
+training:`<div class="hn-hero"><div class="hn-eyebrow">STUDY & LEARNING PROTOCOL</div><h1>Training Hub</h1><p>Organiza tus sesiones de estudio, registra lo aprendido y consolida conocimientos mediante repasos. El tiempo de estudio vive aquí, separado de tu ADN evolutivo.</p></div><div id="trainingMount"></div>`,
+research:`<div class="hn-hero"><div class="hn-eyebrow">KNOWLEDGE ENGINEERING / 01</div><h1>Research Lab</h1><p>Un espacio para formular preguntas, registrar hipótesis y convertir curiosidad en investigaciones organizadas. Tus notas se guardan en este navegador.</p></div><div class="hn-grid"><div class="hn-card" style="grid-column:span 2"><div class="hn-eyebrow">NEW RESEARCH RECORD</div><div class="hn-field"><label>Título de investigación</label><input id="rTitle" class="hn-input" maxlength="100" placeholder="Ej. ¿Cómo funciona la memoria?" /></div><div class="hn-field"><label>Disciplina</label><select id="rArea" class="hn-select"><option>Biología</option><option>Física</option><option>Química</option><option>Matemáticas</option><option>Ingeniería</option><option>Neurociencia</option><option>Astronomía</option><option>Informática</option><option>Otra</option></select></div><div class="hn-field"><label>Pregunta o hipótesis</label><textarea id="rBody" class="hn-textarea" maxlength="5000" placeholder="¿Qué quieres investigar? ¿Qué crees que ocurrirá y por qué?"></textarea></div><div class="hn-field"><label>Plan o metodología (opcional)</label><textarea id="rMethod" class="hn-textarea" maxlength="3000" placeholder="¿Cómo investigarás la pregunta? ¿Qué pasos seguirás?"></textarea></div><div class="hn-field"><label>Fuentes consultadas (opcional)</label><textarea id="rSource" class="hn-textarea" maxlength="2000" placeholder="Libros, artículos, enlaces o materiales consultados…"></textarea></div><div class="hn-field"><label>Resultados y conclusiones (opcional)</label><textarea id="rConclusion" class="hn-textarea" maxlength="4000" placeholder="Registra lo que descubriste, qué evidencia encontraste y qué queda pendiente."></textarea></div><button class="hn-btn" id="rSave">Guardar investigación</button></div><div class="hn-card"><div class="hn-eyebrow">RESEARCH INDEX</div><div class="hn-stat" id="rCount">0</div><p>Investigaciones registradas</p></div></div><div class="hn-card" style="margin-top:15px"><div class="hn-row"><h3>Cuaderno de investigación</h3><input id="rSearch" class="hn-input" style="max-width:260px" placeholder="Buscar investigación…"></div><div id="rList" class="hn-list" style="margin-top:12px"></div></div>`,
+missions:`<div class="hn-hero"><div class="hn-eyebrow">PERSONAL DEVELOPMENT PROTOCOL / 02</div><h1>Missions</h1><p>Define objetivos concretos, registra avances y construye constancia. Las misiones no sustituyen el aprendizaje: lo organizan.</p></div><div class="hn-grid"><div class="hn-card" style="grid-column:span 2"><div class="hn-eyebrow">CREATE MISSION</div><div class="hn-field"><label>Objetivo</label><input id="mTitle" class="hn-input" maxlength="100" placeholder="Ej. Comprender las leyes de Newton"></div><div class="hn-field"><label>Área</label><select id="mArea" class="hn-select"><option>Ciencia</option><option>Ingeniería</option><option>Matemáticas</option><option>Programación</option><option>Lectura</option><option>Proyecto personal</option></select></div><button class="hn-btn" id="mAdd">Crear misión</button></div><div class="hn-card"><div class="hn-eyebrow">ACTIVE OBJECTIVES</div><div class="hn-stat" id="mCount">0</div><p>Misiones pendientes</p></div></div><div class="hn-card" style="margin-top:15px"><h3>Tablero de misiones</h3><div id="mList" class="hn-list"></div></div>`,
+analytics:`<div class="hn-hero"><div class="hn-eyebrow">SYSTEM INTELLIGENCE / 03</div><h1>Analytics</h1><p>Una visión de tu actividad registrada dentro de HOMO NOVUS. Los datos son locales y pueden variar entre navegadores o dispositivos.</p></div><div class="hn-grid"><div class="hn-card"><div class="hn-label">XP DEL SISTEMA</div><div class="hn-stat" id="aXp">0</div><p>Experiencia registrada por Evolution Core</p></div><div class="hn-card"><div class="hn-label">INVESTIGACIONES</div><div class="hn-stat" id="aResearch">0</div><p>Registros en Research Lab</p></div><div class="hn-card"><div class="hn-label">PROYECTOS</div><div class="hn-stat" id="aProjects">0</div><p>Proyectos creados</p></div><div class="hn-card"><div class="hn-label">MISIONES COMPLETADAS</div><div class="hn-stat" id="aMissions">0</div><p>Objetivos marcados como completados</p></div></div><div class="hn-card" style="margin-top:15px"><h3>Actividad de los últimos siete días</h3><div id="aChart" class="hn-chart"></div><p class="hn-label" style="margin-top:28px">XP por día · según el registro local disponible</p></div>`,
+admin:`<div class="hn-hero"><div class="hn-eyebrow">RESTRICTED ACCESS / LABORATORY</div><h1>Admin Laboratory</h1><p>Herramientas internas para validar niveles, XP y efectos visuales. Los ajustes se aplican al progreso local de este navegador.</p><span class="hn-pill">ADMIN SESSION ACTIVE · TEST MODE</span></div><div class="hn-grid"><div class="hn-card"><div class="hn-eyebrow">CURRENT PROFILE</div><div class="hn-stat" id="adminLevel">LV. 01</div><p id="adminXp">0 XP registrados</p><p id="adminTier" class="hn-pill">BASE GENOME</p></div><div class="hn-card"><h3>Modificar experiencia</h3><div class="hn-field"><label>XP para añadir</label><input id="adminAddXp" class="hn-input" type="number" min="1" max="10000000" value="500"></div><button class="hn-btn" id="adminGrant">Añadir XP</button><div class="hn-field" style="margin-top:18px"><label>Establecer XP total</label><input id="adminSetXp" class="hn-input" type="number" min="0" max="100000000" value="0"></div><button class="hn-btn-secondary" id="adminSetXpBtn">Aplicar XP total</button></div><div class="hn-card"><h3>Simular evolución</h3><div class="hn-field"><label>Establecer nivel</label><input id="adminSetLevel" class="hn-input" type="number" min="1" max="10000" value="5"></div><button class="hn-btn" id="adminLevelBtn">Aplicar nivel</button><button class="hn-btn-secondary" id="adminAnimation" style="margin-left:8px">Probar animación ADN</button><p class="hn-label" style="margin-top:14px">Los niveles se calculan con la misma curva de XP del sistema.</p></div><div class="hn-card"><h3>Protocolo de laboratorio</h3><p>Los cambios quedan registrados como ajustes administrativos en el historial de XP. Puedes volver a establecer tu XP total si necesitas restaurar un valor anterior.</p><button class="hn-btn-secondary" id="adminRefresh">Actualizar estado</button><button class="hn-btn-secondary" id="adminExit" style="margin-left:8px">Cerrar sesión admin</button></div></div>`,
+settings:`<div class="hn-hero"><div class="hn-eyebrow">SYSTEM CONFIGURATION / 04</div><h1>System Settings</h1><p>Controla tus preferencias y protege tus datos. HOMO NOVUS guarda esta información en el almacenamiento local de tu navegador.</p></div><div class="hn-grid"><div class="hn-card"><h3>Interfaz</h3><div class="hn-field"><label>Nombre del investigador</label><input id="sName" class="hn-input" maxlength="40" placeholder="Investigador"></div><div class="hn-field"><label>Color de acento</label><select id="sAccent" class="hn-select"><option value="#78d8c6">Verde molecular</option><option value="#82b9ef">Azul científico</option><option value="#b99af2">Violeta espectral</option><option value="#e5bd78">Ámbar solar</option></select></div><button id="sSave" class="hn-btn">Guardar preferencias</button></div><div class="hn-card"><h3>Datos y privacidad</h3><p>Exporta tus investigaciones, proyectos, misiones y preferencias como archivo JSON para conservar una copia.</p><button class="hn-btn" id="sExport">Exportar copia de seguridad</button><div class="hn-field" style="margin-top:16px"><label>Restaurar copia JSON</label><input id="sImport" class="hn-input" type="file" accept="application/json"></div><button class="hn-btn-secondary" id="sRestore">Restaurar copia</button></div><div class="hn-card"><h3>Estado del sistema</h3><p>Versión de interfaz: 4.0<br>Almacenamiento: navegador local<br>Publicidad: desactivada</p><span class="hn-pill">LOCAL-FIRST</span></div></div>`
+};
+Object.entries(html).forEach(([id,content])=>{let sec=document.createElement('section');sec.className='module-content';sec.id=id;sec.innerHTML=content;main.append(sec)});
+const trainingMount=document.getElementById('trainingMount'), xpPanel=document.getElementById('xpPanel');if(trainingMount&&xpPanel){const xpIntro=document.createElement('div');xpIntro.className='hn-card';xpIntro.style.marginBottom='15px';xpIntro.innerHTML='<h3>Study sessions & verified progress</h3><p>Registra el área, el tema y la fuente de cada sesión. Después redacta un informe propio y realiza repasos para consolidar lo aprendido. Estos registros alimentan tus estadísticas, pero no forman parte de la visualización del ADN.</p>';xpPanel.classList.add('hn-card');xpPanel.style.marginTop='0';trainingMount.append(xpIntro,xpPanel);}
+const names={dashboard:'Command Center',training:'Training Hub',evolution:'Evolution Core',knowledge:'Knowledge Core',forge:'Project Forge',research:'Research Lab',missions:'Missions',analytics:'Analytics',settings:'System Settings',admin:'Admin Laboratory'};
+const original=window.showModule;function navigate(id,button){document.querySelectorAll('.module-content').forEach(x=>x.classList.remove('active'));$(id)?.classList.add('active');document.querySelectorAll('.nav-button').forEach(x=>x.classList.remove('active'));button?.classList.add('active');$('pageName').textContent=names[id]||id;if(id==='evolution'){requestAnimationFrame(()=>{window.initDNA3D?.();window.resizeDNA?.()})}if(id==='research')renderResearch();if(id==='missions')renderMissions();if(id==='analytics')renderAnalytics();if(id==='settings')loadSettings();}
+window.showModule=function(id,button){if(html[id])return navigate(id,button);if(original)original(id,button);};
+// Enhance the existing Knowledge Core with an editable searchable topic library.
+const knowledge=$('knowledge');if(knowledge){knowledge.innerHTML=`<div class="hn-hero"><div class="hn-eyebrow">SCIENTIFIC KNOWLEDGE BASE</div><h1>Knowledge Core</h1><p>Explora campos científicos, descubre preguntas de investigación y construye rutas de aprendizaje. Los temas son puntos de partida, no sustitutos de fuentes verificadas.</p></div><div class="hn-field"><label>Buscar disciplina o tema</label><input id="kSearch" class="hn-input" placeholder="Ej. genética, agujeros negros, robótica…"></div><div class="hn-grid" id="kGrid"></div>`;}
+const topics=[['Biología','Genética, evolución, células, microbiología y ecología.','🧬'],['Neurociencia','Memoria, aprendizaje, percepción y sistema nervioso.','🧠'],['Física','Mecánica, electromagnetismo, óptica y física moderna.','⚛️'],['Química','Átomos, enlaces, reacciones, materiales y bioquímica.','🧪'],['Astronomía','Estrellas, galaxias, exoplanetas y cosmología.','🌌'],['Matemáticas','Álgebra, geometría, cálculo, lógica y estadística.','∑'],['Robótica','Sensores, actuadores, control, electrónica y diseño.','🤖'],['Informática','Algoritmos, redes, programación y seguridad.','⌘'],['Ingeniería','Mecánica, estructuras, energía y prototipado.','⚙️'],['Ciencias de la Tierra','Geología, clima, océanos y sistemas planetarios.','🌍'],['Ciencia de materiales','Polímeros, metales, cerámicas y materiales inteligentes.','◈'],['Filosofía de la ciencia','Método científico, evidencia, modelos y pensamiento crítico.','◇']];
+function renderTopics(q=''){let grid=$('kGrid');if(!grid)return;let f=topics.filter(t=>(t.join(' ').toLowerCase()).includes(q.toLowerCase()));grid.innerHTML=f.map(t=>`<article class="hn-card"><div style="font-size:25px">${t[2]}</div><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p><button class="hn-btn-secondary" data-topic="${esc(t[0])}">Crear investigación</button></article>`).join('')||'<div class="hn-empty">No se encontraron temas.</div>';grid.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{navigate('research',document.querySelector('[data-module="research"]'));$('rTitle').value=b.dataset.topic;$('rArea').value=({Biología:'Biología',Neurociencia:'Biología',Física:'Física',Química:'Química',Astronomía:'Física',Matemáticas:'Matemáticas',Robótica:'Ingeniería',Informática:'Ingeniería',Ingeniería:'Ingeniería'})[b.dataset.topic]||'Otra';$('rBody').focus()})}
+$('kSearch')?.addEventListener('input',e=>renderTopics(e.target.value));renderTopics();
+function renderResearch(){let list=$('rList');if(!list)return;$('rCount').textContent=db.notes.length;let q=$('rSearch')?.value.toLowerCase()||'';let items=db.notes.filter(n=>(n.title+n.area+n.body+(n.method||'')+(n.source||'')+(n.conclusion||'')).toLowerCase().includes(q));list.innerHTML=items.map(n=>`<div class="hn-item"><div class="hn-row"><strong>${esc(n.title)}</strong><span class="hn-pill">${esc(n.area)}</span></div><small>${esc(n.date)}</small><p><strong>Pregunta / hipótesis:</strong> ${esc(n.body)}</p>${n.method?`<p><strong>Metodología:</strong> ${esc(n.method)}</p>`:''}${n.source?`<p><strong>Fuentes:</strong> ${esc(n.source)}</p>`:''}${n.conclusion?`<p><strong>Resultados / conclusión:</strong> ${esc(n.conclusion)}</p>`:''}<div style="text-align:right;margin-top:8px"><button class="hn-btn-secondary" data-del-note="${n.id}">Eliminar</button></div></div>`).join('')||'<div class="hn-empty">Aún no hay investigaciones. Registra tu primera pregunta.</div>';list.querySelectorAll('[data-del-note]').forEach(b=>b.onclick=()=>{db.notes=db.notes.filter(n=>n.id!==b.dataset.delNote);save();renderResearch()})}
+$('rSave')?.addEventListener('click',()=>{let title=$('rTitle').value.trim(),body=$('rBody').value.trim();if(!title||!body){toast('Completa el título y la hipótesis');return}db.notes.unshift({id:crypto.randomUUID(),title,area:$('rArea').value,body,method:$('rMethod').value.trim(),source:$('rSource').value.trim(),conclusion:$('rConclusion').value.trim(),date:new Date().toLocaleDateString('es-MX')});['rTitle','rBody','rMethod','rSource','rConclusion'].forEach(id=>$(id).value='');save();renderResearch()});$('rSearch')?.addEventListener('input',renderResearch);
+function renderMissions(){let list=$('mList');if(!list)return;let open=db.missions.filter(m=>!m.done).length;$('mCount').textContent=open;list.innerHTML=db.missions.map(m=>`<div class="hn-item"><div class="hn-row"><strong style="${m.done?'text-decoration:line-through;opacity:.6':''}">${esc(m.title)}</strong><span class="hn-pill">${esc(m.area)}</span></div><small>${m.done?'Completada':'En progreso'} · ${esc(m.date)}</small><div style="text-align:right;margin-top:8px"><button class="hn-btn-secondary" data-toggle-m="${m.id}">${m.done?'Reabrir':'Completar'}</button> <button class="hn-btn-secondary" data-del-m="${m.id}">Eliminar</button></div></div>`).join('')||'<div class="hn-empty">No hay misiones todavía. Crea un objetivo pequeño y concreto.</div>';list.querySelectorAll('[data-toggle-m]').forEach(b=>b.onclick=()=>{let m=db.missions.find(x=>x.id===b.dataset.toggleM);m.done=!m.done;save();renderMissions()});list.querySelectorAll('[data-del-m]').forEach(b=>b.onclick=()=>{db.missions=db.missions.filter(x=>x.id!==b.dataset.delM);save();renderMissions()})}
+$('mAdd')?.addEventListener('click',()=>{let title=$('mTitle').value.trim();if(!title){toast('Escribe el objetivo de la misión');return}db.missions.unshift({id:crypto.randomUUID(),title,area:$('mArea').value,done:false,date:new Date().toLocaleDateString('es-MX')});$('mTitle').value='';save();renderMissions()});
+function xpValue(){try{let x=JSON.parse(localStorage.getItem('homo_novus_xp_v1')||'null');return Number(x?.ledger?.reduce((a,e)=>a+(Number(e.xp)||0),0)||x?.xp||0)}catch(e){return 0}}
+function renderAnalytics(){if(!$('aXp'))return;$('aXp').textContent=xpValue().toLocaleString('es-MX');$('aResearch').textContent=db.notes.length;$('aProjects').textContent=db.projects.length;$('aMissions').textContent=db.missions.filter(m=>m.done).length;let x=JSON.parse(localStorage.getItem('homo_novus_xp_v1')||'{}'),days=x.xpByDay||{};let now=new Date(),arr=[];for(let i=6;i>=0;i--){let d=new Date(now);d.setDate(d.getDate()-i);let k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');arr.push({label:['D','L','M','M','J','V','S'][d.getDay()],v:Number(days[k]||0)})}let max=Math.max(1,...arr.map(a=>a.v));$('aChart').innerHTML=arr.map(a=>`<div class="hn-bar" style="height:${Math.max(3,a.v/max*100)}%" title="${a.v} XP"><span>${a.label}</span></div>`).join('')}
+function loadSettings(){let s=db.settings||{};if($('sName'))$('sName').value=s.name||'';if($('sAccent'))$('sAccent').value=s.accent||'#78d8c6'}
+$('sSave')?.addEventListener('click',()=>{db.settings={name:$('sName').value.trim(),accent:$('sAccent').value};document.documentElement.style.setProperty('--hn-accent',db.settings.accent);save()});$('sAccent')?.addEventListener('change',e=>document.documentElement.style.setProperty('--hn-accent',e.target.value));
+// Acceso discreto: cinco clics sobre el logotipo abren el acceso restringido.
+const ADMIN_CODE='NOVUS-ADMIN-2026';let logoClicks=0,logoClickTimer=null,adminUnlocked=false;
+const logo=document.querySelector('.logo');
+if(logo){logo.style.cursor='default';logo.title='HOMO NOVUS';logo.addEventListener('click',()=>{logoClicks++;clearTimeout(logoClickTimer);logoClickTimer=setTimeout(()=>logoClicks=0,1800);if(logoClicks>=5){logoClicks=0;showAdminGate();}})}
+function showAdminGate(){if(document.getElementById('hnAdminGate'))return;const gate=document.createElement('div');gate.id='hnAdminGate';gate.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(5,9,11,.86);backdrop-filter:blur(9px);display:grid;place-items:center;padding:20px';gate.innerHTML=`<div class="hn-card" style="width:min(420px,100%);border-color:#72cbbd;box-shadow:0 20px 80px #0009"><div class="hn-eyebrow">RESTRICTED TERMINAL</div><h2 style="margin:8px 0">Admin access</h2><p>Introduce el código de laboratorio para continuar.</p><input id="adminGateCode" class="hn-input" type="password" autocomplete="off" placeholder="Código de acceso"><p id="adminGateError" style="color:#ef9a9a;min-height:18px"></p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="hn-btn-secondary" id="adminGateCancel">Cancelar</button><button class="hn-btn" id="adminGateEnter">Verificar código</button></div></div>`;document.body.append(gate);const close=()=>gate.remove(),enter=()=>{if($('adminGateCode').value===ADMIN_CODE){adminUnlocked=true;close();navigate('admin');refreshAdminPanel();toast('Acceso de laboratorio concedido')}else{$('adminGateError').textContent='Código incorrecto. Acceso denegado.';$('adminGateCode').value='';$('adminGateCode').focus()}};$('adminGateCancel').onclick=close;$('adminGateEnter').onclick=enter;$('adminGateCode').addEventListener('keydown',e=>{if(e.key==='Enter')enter();if(e.key==='Escape')close()});$('adminGateCode').focus()}
+const tierNames=['BASE GENOME','ADAPTIVE STRAND','ADVANCED SEQUENCE','NOVUS SYNTHESIS','ASCENDED GENOME'];
+function refreshAdminPanel(){if(!adminUnlocked)return;const st=window.HNAdminXP?.getState();if(!st)return;$('adminLevel').textContent='LV. '+String(st.level).padStart(2,'0');$('adminXp').textContent=st.xp.toLocaleString('es-MX')+' XP registrados';$('adminTier').textContent=tierNames[st.tier];$('adminSetXp').value=st.xp;$('adminSetLevel').value=st.level;}
+$('adminGrant')?.addEventListener('click',()=>{try{const n=Number($('adminAddXp').value);if(!Number.isFinite(n)||n<=0)throw Error('Escribe una cantidad positiva.');window.HNAdminXP.grantXP(n);refreshAdminPanel();toast('XP de prueba añadido')}catch(e){toast(e.message||'No se pudo modificar el XP')}});
+$('adminSetXpBtn')?.addEventListener('click',()=>{try{const n=Number($('adminSetXp').value);if(!Number.isFinite(n)||n<0)throw Error('Introduce un total válido.');if(!confirm('¿Establecer el XP total en '+Math.floor(n)+'? Se añadirá un ajuste al historial.'))return;window.HNAdminXP.setXP(n);refreshAdminPanel();toast('XP total actualizado')}catch(e){toast(e.message||'No se pudo modificar el XP')}});
+$('adminLevelBtn')?.addEventListener('click',()=>{try{const n=Number($('adminSetLevel').value);if(!Number.isFinite(n)||n<1||n>10000)throw Error('El nivel debe estar entre 1 y 10000.');if(!confirm('¿Simular el nivel '+Math.floor(n)+'? Esto ajustará tu XP total.'))return;const state=window.HNAdminXP.setLevel(n);refreshAdminPanel();$('adminLevel').textContent='LV. '+String(state.level).padStart(2,'0');$('adminXp').textContent=state.xp.toLocaleString('es-MX')+' XP registrados';$('adminTier').textContent=tierNames[state.tier];toast('Nivel '+state.level+' aplicado. El ADN ya recibió la actualización.')}catch(e){toast(e.message||'No se pudo cambiar el nivel')}});
+$('adminAnimation')?.addEventListener('click',()=>{navigate('evolution',document.querySelector('[data-module="evolution"]'));setTimeout(()=>window.triggerDNAEvolutionTest?.(),250)});
+$('adminRefresh')?.addEventListener('click',refreshAdminPanel);
+$('adminExit')?.addEventListener('click',()=>{adminUnlocked=false;navigate('dashboard',document.querySelector('[data-module="dashboard"]'));toast('Sesión administrativa cerrada')});
+$('sExport')?.addEventListener('click',()=>{let payload={format:'HOMO NOVUS BACKUP',version:4,exportedAt:new Date().toISOString(),workspace:db,xp:localStorage.getItem('homo_novus_xp_v1')};let a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));a.href=url;a.download='homo-novus-backup.json';a.click();URL.revokeObjectURL(url);toast('Copia de seguridad descargada')});
+$('sRestore')?.addEventListener('click',async()=>{let f=$('sImport').files[0];if(!f){toast('Selecciona un archivo JSON');return}try{let d=JSON.parse(await f.text());if(d.format!=='HOMO NOVUS BACKUP'||!d.workspace)throw Error('Formato no reconocido');if(!confirm('Esto reemplazará los datos locales actuales. ¿Continuar?'))return;db=d.workspace;localStorage.setItem(KEY,JSON.stringify(db));if(d.xp)localStorage.setItem('homo_novus_xp_v1',d.xp);toast('Copia restaurada');loadSettings()}catch(e){toast('No se pudo restaurar: archivo inválido')}});
+// No hay módulo de inteligencia artificial en HOMO NOVUS.
+// Project Forge becomes a local project tracker without altering existing XP and DNA modules.
+const forge=$('forge');if(forge){forge.innerHTML=`<div class="hn-hero"><div class="hn-eyebrow">ENGINEERING & DEVELOPMENT WORKSPACE</div><h1>Project Forge</h1><p>Convierte ideas en proyectos con objetivos, etapas y estado de avance. Los registros se guardan localmente.</p></div><div class="hn-grid"><div class="hn-card" style="grid-column:span 2"><h3>Nuevo proyecto</h3><div class="hn-field"><label>Nombre del proyecto</label><input id="pTitle" class="hn-input" maxlength="100" placeholder="Ej. Rover explorador"></div><div class="hn-field"><label>Descripción y objetivo</label><textarea id="pBody" class="hn-textarea" maxlength="3000" placeholder="¿Qué quieres construir y para qué?"></textarea></div><div class="hn-field"><label>Estado</label><select id="pStatus" class="hn-select"><option>Idea</option><option>Diseño</option><option>En desarrollo</option><option>Pruebas</option><option>Completado</option></select></div><button id="pAdd" class="hn-btn">Crear proyecto</button></div><div class="hn-card"><div class="hn-eyebrow">PROJECT ARCHIVE</div><div class="hn-stat" id="pCount">0</div><p>Proyectos registrados</p></div></div><div class="hn-card" style="margin-top:15px"><h3>Project database</h3><div id="pList" class="hn-list"></div></div>`}
+function renderProjects(){if(!$('pList'))return;$('pCount').textContent=db.projects.length;$('pList').innerHTML=db.projects.map(p=>`<div class="hn-item"><div class="hn-row"><strong>${esc(p.title)}</strong><span class="hn-pill">${esc(p.status)}</span></div><small>${esc(p.body)}</small><div style="text-align:right;margin-top:8px"><button class="hn-btn-secondary" data-del-p="${p.id}">Eliminar</button></div></div>`).join('')||'<div class="hn-empty">Tu espacio de proyectos está vacío. Registra tu primera idea.</div>';$('pList').querySelectorAll('[data-del-p]').forEach(b=>b.onclick=()=>{db.projects=db.projects.filter(p=>p.id!==b.dataset.delP);save();renderProjects()})}
+$('pAdd')?.addEventListener('click',()=>{let title=$('pTitle').value.trim(),body=$('pBody').value.trim();if(!title){toast('El proyecto necesita un nombre');return}db.projects.unshift({id:crypto.randomUUID(),title,body,status:$('pStatus').value,date:new Date().toLocaleDateString('es-MX')});$('pTitle').value='';$('pBody').value='';save();renderProjects()});
+// Dashboard overview tiles and live status.
+const dash=$('dashboard');if(dash){let intro=document.createElement('div');intro.className='hn-hero';intro.innerHTML='<div class="hn-eyebrow">HUMAN POTENTIAL RESEARCH INITIATIVE</div><h1>Bienvenido a HOMO NOVUS</h1><p>Un entorno personal para estudiar, investigar, diseñar y desarrollar ideas. Cada módulo aporta una pieza distinta a tu proceso de evolución intelectual.</p><div class="hn-row"><span class="hn-pill">● CORE SYSTEM READY</span><span class="hn-pill">LOCAL DATA STORAGE</span></div>';dash.insertBefore(intro,dash.querySelector('.dashboard'));let grid=document.createElement('div');grid.className='hn-grid';grid.style.marginTop='18px';grid.innerHTML='<div class="hn-card"><div class="hn-label">RESEARCH LAB</div><div class="hn-stat" id="dResearch">0</div><p>Investigaciones guardadas</p></div><div class="hn-card"><div class="hn-label">PROJECT FORGE</div><div class="hn-stat" id="dProjects">0</div><p>Proyectos en tu espacio</p></div><div class="hn-card"><div class="hn-label">MISSIONS</div><div class="hn-stat" id="dMissions">0</div><p>Objetivos activos</p></div>';dash.append(grid)}
+function refreshDashboard(){if($('dResearch'))$('dResearch').textContent=db.notes.length;if($('dProjects'))$('dProjects').textContent=db.projects.length;if($('dMissions'))$('dMissions').textContent=db.missions.filter(m=>!m.done).length}
+// Refresh dynamic panels after storage changes.
+const oldSave=save; // save() already persists; refresh values on each navigation and initial load.
+renderResearch();renderMissions();renderProjects();renderAnalytics();refreshDashboard();
+// Counts are refreshed after each saved change and on initial load.
+})();
+</script>
+
+</body>
+</html>
